@@ -1,0 +1,11 @@
+bin/
+obj/
+node_modules/
+web/dist/
+artifacts/
+dev-data/
+*.user
+.vs/
+.vscode/
+.claude/
+*.log

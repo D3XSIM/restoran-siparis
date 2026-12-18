@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RestoranSiparis.Desktop/RestoranSiparis.Desktop.csproj" />
+    <Project Path="src/RestoranSiparis.Server/RestoranSiparis.Server.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RestoranSiparis.Tests/RestoranSiparis.Tests.csproj" />
+  </Folder>
+</Solution>

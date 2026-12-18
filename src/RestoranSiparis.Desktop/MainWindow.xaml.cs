@@ -1,0 +1,95 @@
+﻿using System.ComponentModel;
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Input;
+using Microsoft.Web.WebView2.Core;
+
+namespace RestoranSiparis.Desktop;
+
+/// <summary>Kasa penceresi: arayüzü gömülü tarayıcıda gösterir. F11 tam ekranı açar ve kapatır.</summary>
+public partial class MainWindow : Window
+{
+    private readonly string _serverUrl;
+    private readonly string _tillLink;
+    private readonly string _webViewDirectory;
+    private bool _closeWithoutAsking;
+
+    public MainWindow(string serverUrl, string tillLink, string webViewDirectory)
+    {
+        _serverUrl = serverUrl;
+        _tillLink = tillLink;
+        _webViewDirectory = webViewDirectory;
+        InitializeComponent();
+        Loaded += async (_, _) => await OpenAsync();
+        PreviewKeyDown += OnKey;
+        Web.PreviewKeyDown += OnKey;
+    }
+
+    private async Task OpenAsync()
+    {
+        try
+        {
+            var environment = await CoreWebView2Environment.CreateAsync(null, _webViewDirectory);
+            await Web.EnsureCoreWebView2Async(environment);
+        }
+        catch (WebView2RuntimeNotFoundException)
+        {
+            Web.Visibility = Visibility.Collapsed;
+            Message.Text = "Bu bilgisayarda Microsoft Edge WebView2 bileşeni yok. Program şimdilik varsayılan tarayıcınızda açıldı; " +
+                           "çalışmaya devam etmesi için bu pencereyi kapatmayın.\n\nKalıcı çözüm: microsoft.com üzerinden “WebView2 Runtime” kurun.";
+            Process.Start(new ProcessStartInfo(_tillLink) { UseShellExecute = true });
+            return;
+        }
+
+        var core = Web.CoreWebView2;
+        core.Settings.AreDefaultContextMenusEnabled = false;
+        core.Settings.AreBrowserAcceleratorKeysEnabled = false;
+        core.Settings.AreDevToolsEnabled = false;
+        core.Settings.IsStatusBarEnabled = false;
+        core.Settings.IsGeneralAutofillEnabled = false;
+        core.DocumentTitleChanged += (_, _) => Title = core.DocumentTitle;
+        core.NewWindowRequested += (_, e) => e.Handled = true;
+        core.NavigationStarting += (_, e) => e.Cancel = !IsOwnPage(e.Uri);
+        core.ProcessFailed += (_, e) =>
+        {
+            if (e.ProcessFailedKind is CoreWebView2ProcessFailedKind.RenderProcessExited or CoreWebView2ProcessFailedKind.RenderProcessUnresponsive)
+                core.Reload();
+        };
+        core.Navigate(_tillLink);
+    }
+
+    private bool IsOwnPage(string url) =>
+        url.StartsWith(_serverUrl + "/", StringComparison.OrdinalIgnoreCase) ||
+        url.StartsWith("blob:" + _serverUrl + "/", StringComparison.OrdinalIgnoreCase); // Yedek indirme
+
+    private void OnKey(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.F11 || e.IsRepeat) return;
+        e.Handled = true;
+        var isFullScreen = WindowStyle == WindowStyle.None;
+        // Windows, zaten büyütülmüş pencereyi görev çubuğunun üstüne yaymaz; önce normale dönmek gerekir.
+        WindowState = WindowState.Normal;
+        WindowStyle = isFullScreen ? WindowStyle.SingleBorderWindow : WindowStyle.None;
+        ResizeMode = isFullScreen ? ResizeMode.CanResize : ResizeMode.NoResize;
+        WindowState = WindowState.Maximized;
+    }
+
+    public void BringToFront()
+    {
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Maximized;
+        Activate();
+    }
+
+    public void CloseWithoutAsking() => _closeWithoutAsking = true;
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (!_closeWithoutAsking)
+        {
+            var answer = MessageBox.Show(this, "Program kapanınca telefonlar ve mutfak ekranı da çalışmaz. Kapatılsın mı?",
+                Title, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+            e.Cancel = answer != MessageBoxResult.Yes;
+        }
+        base.OnClosing(e);
+    }
+}

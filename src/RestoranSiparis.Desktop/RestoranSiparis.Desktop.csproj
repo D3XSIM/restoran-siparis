@@ -1,0 +1,31 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>RestoranSiparis</AssemblyName>
+    <ApplicationIcon>uygulama.ico</ApplicationIcon>
+    <SatelliteResourceLanguages>tr;en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RestoranSiparis.Server\RestoranSiparis.Server.csproj" />
+    <Resource Include="uygulama.ico" />
+  </ItemGroup>
+
+  <!-- Arayüz önce "npm run build" ile derlenir, çıktısı programın yanına wwwroot olarak eklenir. -->
+  <ItemGroup>
+    <Content Include="..\..\web\dist\**" Link="wwwroot\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="CheckWeb" BeforeTargets="Build" Condition="!Exists('..\..\web\dist\index.html')">
+    <Error Text="Arayüz derlenmemiş. Önce web klasöründe 'npm ci' ve 'npm run build' çalıştırın." />
+  </Target>
+
+</Project>

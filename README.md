@@ -1,0 +1,105 @@
+# Restoran Sipariş
+
+Restoran, kafe ve lokantalar için ücretsiz sipariş programı. Kasadaki Windows bilgisayara kurulur. Garsonlar telefondan sipariş alır, sipariş mutfak ekranına anında düşer. İnternet gerekmez, aynı Wi-Fi ağı yeterlidir.
+
+- **Masalar:** boş ve dolu masalar, hesap tutarı, hazır olan siparişler
+- **Sipariş:** ürüne dokun, gönder. "Soğansız" gibi notlar, iptal, masa taşıma
+- **Ürün seçenekleri:** porsiyon, ekstra malzeme gibi seçimler ve fiyat farkları. Admin > Menü'de ürünün içinden eklenir
+- **Paket ve gel-al:** müşteri adı, telefon ve adresle masasız sipariş. Hem ödenip hem teslim edilince kapanır
+- **Mutfak ekranı:** gelen siparişler, tek dokunuşla "Hazır", sesli uyarı
+- **Ödeme:** nakit, kart, hesabı bölme, para üstü, indirim
+- **Gün sonu raporu:** ciro, nakit ve kart toplamı, en çok satanlar, indirimler ve iptaller. Gün saat 05.00'te başlar, gece yarısından sonraki satışlar önceki güne yazılır
+- **Stok:** satıldıkça düşer, azalınca uyarır, bitince satışa kapanır
+- **Görünüm:** logo, işletme adı, açık veya koyu tema, renkler, arka plan resmi, yazı boyutu
+
+## Kurulum
+
+Gereken: 64 bit Windows 10 (1809 veya üstü) ya da Windows 11.
+
+1. **Releases** sayfasından `RestoranSiparis-Kurulum-….exe` dosyasını indirip çalıştırın.
+2. Program dijital olarak imzalı olmadığı için Windows "Bilgisayarınız korundu" uyarısı gösterebilir. Dosyayı bu deponun Releases sayfasından indirdiyseniz **Ek bilgi > Yine de çalıştır** ile devam edin. İsterseniz yanındaki `.sha256` dosyasıyla karşılaştırın.
+3. İlk açılışta işletme adını, masa sayısını ve admin şifrenizi girin.
+4. Ekrana gelen **kurtarma kodunu bir kâğıda yazın.** Şifrenizi unutursanız yalnızca bu kodla yenileyebilirsiniz.
+
+## Telefon veya mutfak ekranı bağlama
+
+1. Kasada **Admin > Cihazlar > Cihaz ekle**'ye basın, garson veya mutfak seçin.
+2. Çıkan QR kodu telefonun kamerasıyla okutun. Telefon, kasayla aynı Wi-Fi ağında olmalı.
+
+Kod tek kullanımlıktır ve 10 dakika geçerlidir. Cihaz bir kez bağlanır, sonra şifre sorulmaz. Bağlandıktan sonra sayfayı telefonun ana ekranına ekleyebilirsiniz. Kaybolan telefonu aynı sayfadan silin, erişimi hemen kesilir.
+
+**Telefon bağlanmıyorsa**
+
+- Kasadaki program açık olmalı. Program kapanınca telefonlar da çalışmaz.
+- Windows'ta bağlı olduğunuz ağ **Özel ağ** olarak ayarlı olmalı (Ayarlar > Ağ ve İnternet > ağınızın özellikleri).
+- Misafir Wi-Fi ağları genellikle cihazların birbirini görmesini engeller, personel ağını kullanın.
+
+**Ağ için iki öneri**
+
+- Modemden kasa bilgisayarına **sabit IP adresi** verin. Adres değişirse telefonları yeniden bağlamanız gerekir.
+- Müşterilere ayrı bir Wi-Fi ağı verin. Telefonla kasa arasındaki bağlantı şifrelenmez (HTTP).
+
+## Yedekleme
+
+Program her gün kendiliğinden yedek alır ve son 14 günü saklar. Bilgisayar bozulursa bu yedekler de kaybolur, bu yüzden ara sıra **Admin > Yedek ve şifre** sayfasında **Yedeği indir**'e basıp dosyayı USB belleğe koyun.
+
+Veriler `C:\ProgramData\RestoranSiparis` klasöründedir. Programı güncellemek veya kaldırmak bu klasörü silmez.
+
+## Bilmeniz gerekenler
+
+- Bu program **yazarkasa/ÖKC, e-Adisyon, e-Fatura veya POS cihazı yerine geçmez** ve mali belge üretmez. "Kart" seçeneği yalnızca ödemeyi kaydeder, karttan para çekmez. Yasal yükümlülükleriniz ayrıca devam eder.
+- Paket siparişindeki ad, telefon ve adres yalnızca kasa bilgisayarında ve yedeklerinde saklanır, kendiliğinden silinmez. Bu bilgilerin korunması (KVKK) işletmenin sorumluluğundadır.
+- Fiş yazdırma henüz yok. Gün sonu raporu bilgi amaçlıdır, Z raporu yerine geçmez.
+- Tek kasa bilgisayarı ve tek şube için tasarlandı.
+
+## Gerçek kullanımdan önce deneyin
+
+- [ ] Temiz bir bilgisayarda kurulum tamamlanıyor ve program açılıyor
+- [ ] Telefon QR kodla bağlanıyor, gönderilen sipariş mutfakta görünüyor
+- [ ] Wi-Fi kapatılıp açılınca telefon kendiliğinden yeniden bağlanıyor
+- [ ] Ödeme alınınca masa boşalıyor, stok düşüyor
+- [ ] Bilgisayar yeniden başlatılınca açık hesaplar yerinde duruyor
+- [ ] Yedek indiriliyor ve geri yüklenebiliyor
+
+## Sorun giderme
+
+| Sorun | Çözüm |
+| --- | --- |
+| "5080 numaralı bağlantı noktası kullanılıyor" | `C:\ProgramData\RestoranSiparis\ayar.json` dosyasına `{ "port": 5081 }` yazın. Sonra telefonları yeniden bağlayın. Güvenlik duvarı ayarı değişmez. |
+| Pencere yerine tarayıcı açılıyor | Microsoft'un sitesinden "WebView2 Runtime" kurun. |
+| Beklenmeyen hata | Aynı klasördeki `hata.log` dosyasını yeni bir Issue'ya ekleyin. Göndermeden önce içine göz atın. |
+
+Tam ekran için **F11**'e basın.
+
+## Geliştirme
+
+Gerekenler: .NET 10 SDK, Node.js 24.
+
+```powershell
+cd web; npm ci; npm run build; cd ..
+dotnet test tests/RestoranSiparis.Tests
+dotnet run --project src/RestoranSiparis.Desktop -- --data dev-data --local
+```
+
+`--data` ayrı bir veri klasörü kullanır, `--local` programı ağa kapatır, `--headless` pencere açmadan yalnızca sunucuyu çalıştırır.
+
+| Klasör | İçerik |
+| --- | --- |
+| `src/RestoranSiparis.Server` | İş kuralları, API, canlı güncelleme (ASP.NET Core, SignalR, EF Core, SQLite) |
+| `src/RestoranSiparis.Desktop` | Windows penceresi (WPF, WebView2) |
+| `web` | Kasa, telefon ve mutfak arayüzü (React, TypeScript) |
+| `tests` | Testler (xUnit) |
+
+Kurulum dosyasını elle hazırlamak için [Inno Setup 6](https://jrsoftware.org/isinfo.php) gerekir:
+
+```powershell
+dotnet publish src/RestoranSiparis.Desktop -c Release -r win-x64 --self-contained true -p:DebugType=none -o artifacts/program
+$iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" | Where-Object { Test-Path $_ } | Select-Object -First 1
+& $iscc installer\setup.iss
+```
+
+GitHub'a `v1.0.0` biçiminde bir etiket gönderilince kurulum dosyası otomatik hazırlanır ve taslak sürüm olarak eklenir.
+
+## Lisans
+
+[MIT](LICENSE)

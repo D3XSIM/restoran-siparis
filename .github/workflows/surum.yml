@@ -1,0 +1,48 @@
+name: Sürüm
+
+# "v1.0.0" gibi bir etiket gönderilince kurulum dosyasını hazırlar ve taslak sürüm açar.
+# Taslağı GitHub'daki Releases sayfasından siz yayınlarsınız.
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: write
+
+jobs:
+  surum:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Sürüm numarasını al
+        run: '"SURUM=$($env:GITHUB_REF_NAME.Substring(1))" >> $env:GITHUB_ENV'
+      - name: Arayüzü derle
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+      - name: Testler
+        run: dotnet test tests/RestoranSiparis.Tests -c Release
+      - name: Programı yayınla
+        run: dotnet publish src/RestoranSiparis.Desktop -c Release -r win-x64 --self-contained true -p:DebugType=none -p:Version=$env:SURUM -o artifacts/program
+      - name: Kurulum dosyasını hazırla
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y }
+          & $iscc /Qp "/DAppVersion=$env:SURUM" installer\setup.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $kurulum = "artifacts\RestoranSiparis-Kurulum-$env:SURUM.exe"
+          "$((Get-FileHash $kurulum -Algorithm SHA256).Hash.ToLower())  $(Split-Path $kurulum -Leaf)" | Out-File "$kurulum.sha256" -Encoding ascii
+      - name: Taslak sürüm aç
+        run: gh release create $env:GITHUB_REF_NAME "artifacts\RestoranSiparis-Kurulum-$env:SURUM.exe" "artifacts\RestoranSiparis-Kurulum-$env:SURUM.exe.sha256" --draft --verify-tag --generate-notes --title "Restoran Sipariş $env:SURUM"

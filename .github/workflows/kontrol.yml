@@ -1,0 +1,33 @@
+name: Kontrol
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  kontrol:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Arayüzü derle
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+      - name: Programı derle
+        run: dotnet build src/RestoranSiparis.Desktop -c Release
+      - name: Testler
+        run: dotnet test tests/RestoranSiparis.Tests -c Release
