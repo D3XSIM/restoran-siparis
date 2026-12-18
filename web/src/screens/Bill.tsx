@@ -126,6 +126,7 @@ export function Bill({ menu, sections, customer, order, draft, draftTotal, sendi
                 </li>
               ))}
             </ul>
+            <p className="muted">Siparişi alan: {[...new Set(items.map((item) => item.createdBy))].join(', ')}</p>
           </section>
         )}
         {!order && draft.lines.length === 0 && <div className="bill-empty"><h2>{customer ? 'Sipariş boş' : 'Masa boş'}</h2><p>Eklemek için ürüne dokunun.</p></div>}

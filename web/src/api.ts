@@ -66,9 +66,16 @@ async function json<T>(path: string, options: Options): Promise<T> {
 export const api = {
   get: <T>(path: string) => json<T>(path, {}),
   post: <T = void>(path: string, body: unknown = {}, timeout?: number) => json<T>(path, { method: 'POST', body, timeout }),
-  put: <T = void>(path: string, body: unknown) => json<T>(path, { method: 'PUT', body }),
+  put: <T = void>(path: string, body: unknown, timeout?: number) => json<T>(path, { method: 'PUT', body, timeout }),
   delete: (path: string) => json<void>(path, { method: 'DELETE' }),
   blob: async (path: string) => (await send(path, { timeout: 300_000 })).blob(),
+}
+
+/** Dosyayı bilgisayarın İndirilenler klasörüne kaydeder. */
+export function download(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob)
+  Object.assign(document.createElement('a'), { href: url, download: name }).click()
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 
 export async function uploadImage(file: File): Promise<string> {

@@ -17,8 +17,9 @@ public static class Endpoints
     {
         var api = app.MapGroup("/api");
 
-        // Yalnızca bu ikisi eşleşmemiş cihaza açıktır.
+        // Yalnızca bu üçü eşleşmemiş cihaza açıktır. Menü de ancak admin QR menüyü açtıysa görünür.
         api.MapGet("/public", (BusinessService business) => business.GetAppearanceAsync());
+        api.MapGet("/public/menu", (MenuService menu) => menu.GetPublicAsync());
         api.MapPost("/pair", (PairRequest request, DeviceService devices) => devices.PairAsync(request));
 
         MapDaily(api.MapGroup("").AllowRoles(Till, Waiter, Kitchen));
@@ -28,6 +29,8 @@ public static class Endpoints
     private static void MapDaily(RouteGroupBuilder api)
     {
         api.MapGet("/me", (HttpContext http) => new { http.Device().Name, http.Device().Role });
+        api.MapPut("/me", (RenameRequest request, DeviceService devices, HttpContext http) =>
+            devices.RenameAsync(http.Device(), request)).AllowRoles(Waiter);
 
         api.MapGet("/menu", (MenuService menu) => menu.GetAsync()).AllowRoles(Till, Waiter);
         api.MapGet("/tables", (OrderService orders) => orders.GetTablesAsync()).AllowRoles(Till, Waiter);
@@ -76,7 +79,9 @@ public static class Endpoints
 
         secure.MapPost("/password", async (ChangePasswordRequest request, BusinessService business, HttpContext http) =>
             new { Token = await business.ChangePasswordAsync(request, http.Device()) });
-        secure.MapGet("/reports/daily", (DateOnly? date, ReportService reports) => reports.GetDailyAsync(date));
+        secure.MapGet("/reports", (string? period, DateOnly? date, ReportService reports) => reports.GetAsync(ParsePeriod(period), date));
+        secure.MapGet("/reports/excel", async (string? period, DateOnly? date, ReportService reports) =>
+            Results.File(await reports.GetExcelAsync(ParsePeriod(period), date), Xlsx.ContentType));
         secure.MapPut("/appearance", (AppearanceRequest request, BusinessService business) => business.SaveAppearanceAsync(request));
         secure.MapPost("/media", async (IFormFile file, MediaService media) => new { Name = await media.SaveAsync(file) })
             .DisableAntiforgery(); // Oturum çerezde değil başlıkta taşındığı için sahte form gönderimi mümkün değil.
@@ -89,6 +94,10 @@ public static class Endpoints
         secure.MapPut("/products/{id:int}", (int id, ProductRequest request, MenuService menu) => menu.SaveProductAsync(id, request));
         secure.MapDelete("/products/{id:int}", (int id, MenuService menu) => menu.DeleteProductAsync(id));
         secure.MapPost("/products/{id:int}/stock", (int id, StockRequest request, MenuService menu) => menu.ChangeStockAsync(id, request));
+
+        secure.MapGet("/public-menu", (MenuService menu) => menu.GetPublicStateAsync());
+        secure.MapPut("/public-menu", (PublicMenuDto request, MenuService menu) => menu.SetPublicStateAsync(request));
+        secure.MapGet("/public-menu/qr", (string? address, DeviceService devices) => devices.CreateMenuQr(address));
 
         secure.MapPost("/sections", (NameRequest request, FloorService floor) => floor.SaveSectionAsync(null, request));
         secure.MapPut("/sections/{id:int}", (int id, NameRequest request, FloorService floor) => floor.SaveSectionAsync(id, request));
@@ -104,6 +113,8 @@ public static class Endpoints
 
         secure.MapGet("/backups", (BackupService backups) => backups.GetAll());
         secure.MapPost("/backups", async (BackupService backups) => new { Name = await backups.CreateManualAsync() });
+        secure.MapGet("/backups/external", (ExternalBackupService external) => external.GetAsync());
+        secure.MapPut("/backups/external", (ExternalBackupRequest request, ExternalBackupService external) => external.SelectAsync(request));
         secure.MapGet("/backups/{name}", (string name, BackupService backups) =>
             Results.File(backups.PathOf(name), "application/zip", name));
         secure.MapPost(RestoreRoute + "/{name}", (string name, BackupService backups) => backups.RestoreAsync(backups.PathOf(name)));
@@ -124,4 +135,9 @@ public static class Endpoints
         await using (var target = File.Create(zip)) await file.CopyToAsync(target);
         await backups.RestoreAsync(zip);
     }
+
+    /// <summary>Adresteki "week" gibi küçük harfli değerleri ASP.NET kendisi çeviremez.</summary>
+    private static ReportPeriod ParsePeriod(string? period) =>
+        Enum.TryParse<ReportPeriod>(period ?? nameof(ReportPeriod.Day), ignoreCase: true, out var parsed)
+            ? parsed : throw AppException.BadRequest("Rapor dönemi geçerli değil.");
 }

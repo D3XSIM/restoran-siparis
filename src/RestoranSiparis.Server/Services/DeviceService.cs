@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using QRCoder;
 using RestoranSiparis.Server.Data;
@@ -10,6 +11,8 @@ public record PairRequest(string? Code, string? DeviceName);
 public record PairResult(string Token);
 public record PairingRequest(DeviceRole Role, string? Address);
 public record PairingDto(string Url, string QrImage, long ExpiresAt);
+public record RenameRequest(string? Name);
+public record QrDto(string Url, string QrImage);
 public record NetworkDto(List<string> Addresses, int Port);
 
 /// <summary>Telefon, mutfak ekranı ve kasaların eşleştirilmesi.</summary>
@@ -38,21 +41,38 @@ public class DeviceService(AppDb db, PairingService pairing, ServerAddress addre
     public PairingDto CreatePairing(PairingRequest request)
     {
         if (!Enum.IsDefined(request.Role)) throw AppException.BadRequest("Cihaz türü geçerli değil.");
-        if (request.Address is null || !ServerAddress.LocalAddresses().Contains(request.Address))
-            throw AppException.BadRequest("Ağ adresi bulunamadı. Bilgisayarın Wi-Fi veya kabloyla ağa bağlı olduğunu kontrol edin.");
-
+        EnsureLocal(request.Address);
         var (code, expiresAt) = pairing.Create(request.Role);
         // Kod # işaretinden sonra durur; tarayıcı bu kısmı sunucuya yollamaz, kayıtlara da düşmez.
-        var url = $"http://{request.Address}:{address.Port}/#pair={code}";
+        var qr = CreateQr(request.Address, $"#pair={code}", 10);
+        return new(qr.Url, qr.QrImage, expiresAt.ToUnixTimeMilliseconds());
+    }
+
+    /// <summary>Masalara konacak menü kodu. Süresi dolmaz; baskıda net çıksın diye büyüktür.</summary>
+    public QrDto CreateMenuQr(string? localAddress)
+    {
+        EnsureLocal(localAddress);
+        return CreateQr(localAddress, "#/menu", 30);
+    }
+
+    private static void EnsureLocal([NotNull] string? localAddress)
+    {
+        if (localAddress is null || !ServerAddress.LocalAddresses().Contains(localAddress))
+            throw AppException.BadRequest("Ağ adresi bulunamadı. Bilgisayarın Wi-Fi veya kabloyla ağa bağlı olduğunu kontrol edin.");
+    }
+
+    private QrDto CreateQr(string localAddress, string hash, int pixelsPerModule)
+    {
+        var url = $"http://{localAddress}:{address.Port}/{hash}";
         using var generator = new QRCodeGenerator();
         using var data = generator.CreateQrCode(url, QRCodeGenerator.ECCLevel.M);
-        var png = new PngByteQRCode(data).GetGraphic(10);
-        return new(url, $"data:image/png;base64,{Convert.ToBase64String(png)}", expiresAt.ToUnixTimeMilliseconds());
+        var png = new PngByteQRCode(data).GetGraphic(pixelsPerModule);
+        return new(url, $"data:image/png;base64,{Convert.ToBase64String(png)}");
     }
 
     public async Task<PairResult> PairAsync(PairRequest request)
     {
-        var name = Guard.Text(request.DeviceName, "Cihaz adı", 40);
+        var name = Guard.Text(request.DeviceName, "Ad", 40);
         var role = pairing.Redeem(request.Code)
             ?? throw AppException.BadRequest("QR kodun süresi dolmuş veya daha önce kullanılmış. Kasadan yeni kod isteyin.");
         var token = Secrets.NewToken();
@@ -63,6 +83,14 @@ public class DeviceService(AppDb db, PairingService pairing, ServerAddress addre
         await db.SaveChangesAsync();
         await live.ChangedAsync(Topics.Devices);
         return new(token);
+    }
+
+    /// <summary>Ortak kullanılan telefonda garson değişince yeni siparişler yeni adla yazılır; eskiler değişmez.</summary>
+    public async Task RenameAsync(Device device, RenameRequest request)
+    {
+        var name = Guard.Text(request.Name, "Ad", 40);
+        await db.Devices.Where(d => d.Id == device.Id).ExecuteUpdateAsync(s => s.SetProperty(d => d.Name, name));
+        await live.ChangedAsync(Topics.Devices);
     }
 
     public async Task<List<DeviceDto>> GetAllAsync() =>

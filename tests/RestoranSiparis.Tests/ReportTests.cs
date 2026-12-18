@@ -1,4 +1,7 @@
 using System.Net;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Spreadsheet;
+using DocumentFormat.OpenXml.Validation;
 using RestoranSiparis.Server.Data;
 using RestoranSiparis.Server.Security;
 using RestoranSiparis.Server.Services;
@@ -7,8 +10,8 @@ namespace RestoranSiparis.Tests;
 
 public class ReportTests
 {
-    private static Task<DailyReportDto> ReportAsync(TestRestaurant r, DateOnly? date = null) =>
-        r.Till.GetOk<DailyReportDto>("/api/admin/reports/daily" + (date is null ? "" : $"?date={date:yyyy-MM-dd}"));
+    private static Task<ReportDto> ReportAsync(TestRestaurant r, DateOnly? date = null, ReportPeriod period = ReportPeriod.Day) =>
+        r.Till.GetOk<ReportDto>($"/api/admin/reports?period={period}" + (date is null ? "" : $"&date={date:yyyy-MM-dd}"));
 
     /// <summary>Saati ileri alır; admin oturumu bu sırada dolduğu için yeniden girilir.</summary>
     private static async Task AdvanceToAsync(TestRestaurant r, int hour, int minute)
@@ -78,7 +81,7 @@ public class ReportTests
     private static async Task<(DateOnly, long, int)> Summary(TestRestaurant r, DateOnly? date)
     {
         var report = await ReportAsync(r, date);
-        return (report.Date, report.Cash, report.OrderCount);
+        return (report.From, report.Cash, report.OrderCount);
     }
 
     [Fact]
@@ -98,12 +101,89 @@ public class ReportTests
     }
 
     [Fact]
+    public async Task Week_and_month_are_the_sum_of_their_days()
+    {
+        await using var r = await TestRestaurant.OpenAsync();
+        var tea = await r.AddProductAsync("Çay", 3000, kitchen: false);
+        var table = (await r.TablesAsync())[0].Id;
+        for (var day = 1; day <= 35; day++)
+        {
+            await AdvanceToAsync(r, 20, 0);
+            await r.PayAsync((await r.OrderAsync(table, (tea, day))).Id, 3000 * day, day % 2 == 0 ? PaymentMethod.Cash : PaymentMethod.Card);
+        }
+        var today = (await ReportAsync(r)).Today;
+
+        foreach (var date in new[] { today, today.AddDays(-7), today.AddMonths(-1) })
+        foreach (var period in new[] { ReportPeriod.Week, ReportPeriod.Month })
+        {
+            var report = await ReportAsync(r, date, period);
+            Assert.InRange(date, report.From, report.To);
+            Assert.Equal(period == ReportPeriod.Week
+                    ? (DayOfWeek.Monday, 6)
+                    : (new DateOnly(date.Year, date.Month, 1).DayOfWeek, DateTime.DaysInMonth(date.Year, date.Month) - 1),
+                (report.From.DayOfWeek, report.To.DayNumber - report.From.DayNumber));
+            Assert.Equal(report.To < today ? report.To : today, report.Days[^1].Date);
+            Assert.Equal((report.Cash, report.Card, report.OrderCount),
+                (report.Days.Sum(d => d.Cash), report.Days.Sum(d => d.Card), report.Days.Sum(d => d.OrderCount)));
+            foreach (var day in report.Days)
+            {
+                var single = await ReportAsync(r, day.Date);
+                Assert.Equal((single.Cash, single.Card, single.OrderCount), (day.Cash, day.Card, day.OrderCount));
+            }
+        }
+        await r.Till.GetAsync("/api/admin/reports?period=7").ShouldFail(HttpStatusCode.BadRequest);
+        await r.Till.GetAsync("/api/admin/reports?date=9999-12-31").ShouldFail(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Sales_are_listed_by_the_waiter_who_took_the_order()
+    {
+        await using var r = await TestRestaurant.OpenAsync();
+        var tea = await r.AddProductAsync("Çay", 3000);
+        var table = (await r.TablesAsync())[0].Id;
+        foreach (var (name, count) in new[] { ("Ayşe", 1), ("Mehmet", 3), ("Ayşe", 1) })
+            await (await r.PairAsync(DeviceRole.Waiter, name)).PostOk($"/api/tables/{table}/items", TestRestaurant.Items((tea, count)));
+        var order = await r.Till.GetOk<OrderDto>($"/api/tables/{table}/order");
+        Assert.Empty((await ReportAsync(r)).Waiters);
+        await r.PayAsync(order.Id, 15000);
+        Assert.Equal([new("Mehmet", 3, 9000), new("Ayşe", 2, 6000)], (await ReportAsync(r)).Waiters);
+    }
+
+    [Theory]
+    [InlineData("day", 4)]
+    [InlineData("week", 5)]
+    [InlineData("month", 5)]
+    public async Task Excel_file_is_valid_and_treats_names_as_plain_text(string period, int sheetCount)
+    {
+        await using var r = await TestRestaurant.OpenAsync();
+        const string name = "=1+1 <Çay> & \"şeker\" 🍵";
+        var tea = await r.AddProductAsync(name, 3050);
+        var table = (await r.TablesAsync())[0].Id;
+        var order = await r.OrderAsync(table, (tea, 3));
+        await r.Till.PostOk($"/api/items/{order.Items[0].Id}/cancel", new CancelItemRequest(1, "=HYPERLINK(1)\u0001"));
+        await r.PayAsync(order.Id, 6100);
+
+        using var file = new MemoryStream(await r.Till.GetByteArrayAsync($"/api/admin/reports/excel?period={period}"));
+        using var document = SpreadsheetDocument.Open(file, false);
+        Assert.Empty(new OpenXmlValidator().Validate(document).Select(e => $"{e.Part?.Uri} {e.Path?.XPath}: {e.Description}"));
+        var workbook = document.WorkbookPart!;
+        var sheets = workbook.Workbook!.Descendants<Sheet>().ToList();
+        Assert.Equal(sheetCount, sheets.Count);
+        var cells = sheets.ToDictionary(s => s.Name!.Value!, s =>
+            ((WorksheetPart)workbook.GetPartById(s.Id!.Value!)).Worksheet!.Descendants<Cell>().Select(c => c.InlineString?.Text?.Text ?? c.CellValue!.Text).ToList());
+        Assert.Equal(["Ürün", "Adet", "Tutar", name, "2", "61"], cells["Ürünler"]);
+        Assert.Contains("=HYPERLINK(1)", cells["İptaller"]);
+        Assert.Equal("61", cells["Özet"][cells["Özet"].IndexOf("Ciro") + 1]);
+        Assert.All(sheets, s => Assert.Empty(((WorksheetPart)workbook.GetPartById(s.Id!.Value!)).Worksheet!.Descendants<CellFormula>()));
+    }
+
+    [Fact]
     public async Task Report_needs_the_admin_password()
     {
         await using var r = await TestRestaurant.OpenAsync();
         var waiter = await r.PairAsync(DeviceRole.Waiter);
-        await waiter.GetAsync("/api/admin/reports/daily").ShouldFail(HttpStatusCode.Forbidden);
+        await waiter.GetAsync("/api/admin/reports").ShouldFail(HttpStatusCode.Forbidden);
         await r.Till.PostOk("/api/admin/logout");
-        await r.Till.GetAsync("/api/admin/reports/daily").ShouldFail((HttpStatusCode)Access.AdminRequiredStatus);
+        await r.Till.GetAsync("/api/admin/reports").ShouldFail((HttpStatusCode)Access.AdminRequiredStatus);
     }
 }

@@ -30,7 +30,7 @@ export function Pair({ appearance, code, onDone }: { appearance: Appearance; cod
         <Brand appearance={appearance} />
         <h1>Bu cihazı ekle</h1>
         <p>Siparişlerde kimin girdiği bu adla görünür.</p>
-        <Field label="Cihaz adı" placeholder="Örn. Ayşe'nin telefonu" value={name} maxLength={40} required autoFocus
+        <Field label="Adınız" placeholder="Örn. Ayşe, mutfaksa Mutfak" value={name} maxLength={40} required autoFocus
           onChange={(event) => setName(event.target.value)} />
         {error && <Notice tone="danger">{error}</Notice>}
         <Button type="submit" variant="primary" size="large" busy={busy}>Cihazı ekle</Button>

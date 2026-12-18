@@ -8,7 +8,9 @@ Restoran, kafe ve lokantalar için ücretsiz sipariş programı. Kasadaki Window
 - **Paket ve gel-al:** müşteri adı, telefon ve adresle masasız sipariş. Hem ödenip hem teslim edilince kapanır
 - **Mutfak ekranı:** gelen siparişler, tek dokunuşla "Hazır", sesli uyarı
 - **Ödeme:** nakit, kart, hesabı bölme, para üstü, indirim
-- **Gün sonu raporu:** ciro, nakit ve kart toplamı, en çok satanlar, indirimler ve iptaller. Gün saat 05.00'te başlar, gece yarısından sonraki satışlar önceki güne yazılır
+- **Rapor:** gün, hafta veya ay için ciro, nakit ve kart toplamı, en çok satanlar, garsonlara göre satış, indirimler ve iptaller. Excel dosyası olarak indirilebilir. Gün saat 05.00'te başlar, gece yarısından sonraki satışlar önceki güne yazılır
+- **Garson adı:** siparişi kimin aldığı hesapta, mutfakta ve raporda görünür
+- **QR menü:** müşteri masadaki kodu okutup menüye telefonundan bakar, sipariş veremez
 - **Stok:** satıldıkça düşer, azalınca uyarır, bitince satışa kapanır
 - **Görünüm:** logo, işletme adı, açık veya koyu tema, renkler, arka plan resmi, yazı boyutu
 
@@ -39,9 +41,22 @@ Kod tek kullanımlıktır ve 10 dakika geçerlidir. Cihaz bir kez bağlanır, so
 - Modemden kasa bilgisayarına **sabit IP adresi** verin. Adres değişirse telefonları yeniden bağlamanız gerekir.
 - Müşterilere ayrı bir Wi-Fi ağı verin. Telefonla kasa arasındaki bağlantı şifrelenmez (HTTP).
 
+**Garson adı:** Telefon bağlanırken yazılan ad siparişlere yazılır. Telefonu başkası devralınca sağ üstteki ada dokunup kendi adını yazar. Şifre sorulmadığı için bu ad güvene dayanır, kanıt sayılmaz.
+
+## QR menü
+
+1. **Admin > Menü > QR menü** penceresinde menüyü müşterilere açın. İlk kurulumda kapalıdır.
+2. **Yazdırmak için indir**'e basın, çıkan kartı yazdırıp masalara koyun.
+
+Menü internette değil, kasa bilgisayarında durur. Bu yüzden müşterinin telefonu kasaya ulaşabilen bir ağda olmalıdır. Mobil internetten veya kasayı görmeyen bir misafir ağından açılmaz. Müşterileri personel ağına almak istemiyorsanız modeminizde misafir ağından yalnızca kasa bilgisayarının 5080 numaralı bağlantı noktasına izin verin ya da QR menüyü kapalı tutun.
+
+Eşleşmemiş telefon yalnızca menüyü görür. Masaları, hesapları ve stok adetlerini göremez. Kasanın IP adresi değişirse basılı kodlar çalışmaz, sabit IP verin.
+
 ## Yedekleme
 
-Program her gün kendiliğinden yedek alır ve son 14 günü saklar. Bilgisayar bozulursa bu yedekler de kaybolur, bu yüzden ara sıra **Admin > Yedek ve şifre** sayfasında **Yedeği indir**'e basıp dosyayı USB belleğe koyun.
+Program her gün kendiliğinden yedek alır ve son 14 günü saklar. Bilgisayar bozulursa bu yedekler de kaybolur. Bunun için bir USB bellek takın ve **Admin > Yedek ve şifre** sayfasında seçin. Program yedeği yaklaşık saatte bir belleğe de kopyalar. Bellek bir günden uzun süre takılı kalmazsa rapor sayfasında uyarı çıkar.
+
+Bellek kullanmıyorsanız aynı sayfadaki **Yedeği indir** ile dosyayı ara sıra başka bir yere alın. Yedek şifrelenmez ve müşteri bilgisi içerebilir, belleği güvenli bir yerde tutun.
 
 Veriler `C:\ProgramData\RestoranSiparis` klasöründedir. Programı güncellemek veya kaldırmak bu klasörü silmez.
 
@@ -49,7 +64,7 @@ Veriler `C:\ProgramData\RestoranSiparis` klasöründedir. Programı güncellemek
 
 - Bu program **yazarkasa/ÖKC, e-Adisyon, e-Fatura veya POS cihazı yerine geçmez** ve mali belge üretmez. "Kart" seçeneği yalnızca ödemeyi kaydeder, karttan para çekmez. Yasal yükümlülükleriniz ayrıca devam eder.
 - Paket siparişindeki ad, telefon ve adres yalnızca kasa bilgisayarında ve yedeklerinde saklanır, kendiliğinden silinmez. Bu bilgilerin korunması (KVKK) işletmenin sorumluluğundadır.
-- Fiş yazdırma henüz yok. Gün sonu raporu bilgi amaçlıdır, Z raporu yerine geçmez.
+- Fiş yazdırma henüz yok. Rapor bilgi amaçlıdır, Z raporu yerine geçmez.
 - Tek kasa bilgisayarı ve tek şube için tasarlandı.
 
 ## Gerçek kullanımdan önce deneyin
@@ -60,6 +75,8 @@ Veriler `C:\ProgramData\RestoranSiparis` klasöründedir. Programı güncellemek
 - [ ] Ödeme alınınca masa boşalıyor, stok düşüyor
 - [ ] Bilgisayar yeniden başlatılınca açık hesaplar yerinde duruyor
 - [ ] Yedek indiriliyor ve geri yüklenebiliyor
+- [ ] USB bellek takılınca yedek kopyalanıyor
+- [ ] QR menü müşterilerin kullanacağı Wi-Fi ağından açılıyor
 
 ## Sorun giderme
 

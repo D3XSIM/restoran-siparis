@@ -34,6 +34,12 @@ export type Product = {
 }
 export type Category = { id: number; name: string; sendToKitchen: boolean; products: Product[] }
 
+/** Müşterinin QR kodla gördüğü menü. */
+export type PublicCategory = {
+  name: string
+  products: { name: string; description: string; price: number; image: string | null; isSoldOut: boolean; optionGroups: OptionGroup[] }[]
+}
+
 export type TableOrder = {
   id: number
   openedAt: number
@@ -87,9 +93,13 @@ export type Order = {
 export type KitchenItem = { id: number; productName: string; options: string; quantity: number; note: string; status: ItemStatus; statusChangedAt: number }
 export type KitchenTicket = { id: string; tableName: string; createdBy: string; createdAt: number; items: KitchenItem[] }
 
-/** date ve today: "2026-12-19" */
-export type DailyReport = {
-  date: string
+export type Period = 'day' | 'week' | 'month'
+export type Sales = { name: string; quantity: number; amount: number }
+/** Günler "2026-12-19" biçimindedir; to dönemin son günüdür. */
+export type Report = {
+  period: Period
+  from: string
+  to: string
   today: string
   cash: number
   card: number
@@ -98,7 +108,10 @@ export type DailyReport = {
   voided: number
   openCount: number
   openAmount: number
-  products: { name: string; quantity: number; amount: number }[]
+  /** Tek günlük raporda boştur. */
+  days: { date: string; cash: number; card: number; orderCount: number }[]
+  products: Sales[]
+  waiters: Sales[]
   cancelled: {
     id: number
     tableName: string
@@ -113,5 +126,7 @@ export type DailyReport = {
 
 export type Device = { id: number; name: string; role: Role; isLocal: boolean; createdAt: number; lastSeenAt: number }
 export type Backup = { name: string; size: number; createdAt: number }
+/** current: yedek belleği takılıysa yeri, değilse null. */
+export type ExternalBackup = { drives: { root: string; name: string }[]; isOn: boolean; current: string | null; copiedAt: number | null }
 export type Pairing = { url: string; qrImage: string; expiresAt: number }
 export type RecoveryResult = { recoveryCode: string; adminToken: string }

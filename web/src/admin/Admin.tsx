@@ -15,7 +15,7 @@ import { ReportAdmin } from './ReportAdmin'
 import { SecurityAdmin } from './SecurityAdmin'
 
 const PAGES = [
-  { id: 'rapor', label: 'Gün sonu', icon: ChartColumn, page: ReportAdmin },
+  { id: 'rapor', label: 'Rapor', icon: ChartColumn, page: ReportAdmin },
   { id: 'menu', label: 'Menü', icon: UtensilsCrossed, page: MenuAdmin },
   { id: 'masalar', label: 'Masalar', icon: Armchair, page: FloorAdmin },
   { id: 'cihazlar', label: 'Cihazlar', icon: Smartphone, page: DeviceAdmin },

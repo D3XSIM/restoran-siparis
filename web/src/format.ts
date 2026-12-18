@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { serverNow } from './api'
+import type { Period } from './types'
 
 const whole = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 })
 const exact = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -43,7 +44,22 @@ export const formatTime = (ms: number) => time.format(ms)
 // Takvim günleri "2026-12-19" biçimindedir; saat dilimi günü kaydırmasın diye UTC ile hesaplanır.
 const dayFormat = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'UTC' })
 export const formatDay = (day: string) => dayFormat.format(new Date(day))
-export const shiftDay = (day: string, by: number) => new Date(Date.parse(day) + by * 86_400_000).toISOString().slice(0, 10)
+const rangeFormat = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+const monthFormat = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+
+/** "19 Aralık Cumartesi", "14–20 Aralık" veya "Kasım 2026" */
+export function formatPeriod(period: Period, from: string, to: string): string {
+  if (period === 'day') return formatDay(from)
+  return period === 'week' ? rangeFormat.formatRange(new Date(from), new Date(to)) : monthFormat.format(new Date(from))
+}
+
+/** Önceki veya sonraki dönemin ilk günü. */
+export function shiftPeriod(period: Period, from: string, by: 1 | -1): string {
+  const date = new Date(from)
+  if (period === 'month') date.setUTCMonth(date.getUTCMonth() + by)
+  else date.setUTCDate(date.getUTCDate() + by * (period === 'week' ? 7 : 1))
+  return date.toISOString().slice(0, 10)
+}
 
 /** Geçen süre yazıları için düzenli aralıkla yenilenen saat. */
 export function useNow(interval = 15_000): number {

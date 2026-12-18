@@ -27,6 +27,9 @@ function read(name: string): Draft {
   }
 }
 
+/** Bu cihazda gönderilmeyi bekleyen ürün var mı? */
+export const hasDraft = (name: string) => read(name).lines.length > 0
+
 /**
  * Henüz gönderilmemiş ürünler. Sayfa kapansa da telefonda saklanır.
  * @param name Saklama adı: masa numarası veya paket siparişi.

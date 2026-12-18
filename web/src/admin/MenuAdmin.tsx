@@ -1,4 +1,4 @@
-import { ChevronRight, Plus } from 'lucide-react'
+import { ChevronRight, Plus, QrCode } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '../api'
 import { useApp, useMoney } from '../context'
@@ -8,12 +8,14 @@ import type { Category, Product } from '../types'
 import { ask, Button, Empty, Field, Loading, Modal, More, Notice, onSubmit, Select, Switch, toast, useAction } from '../ui'
 import { ImagePicker } from './ImagePicker'
 import { fromForm, OptionsEditor, toForm } from './OptionsEditor'
+import { PublicMenuAdmin } from './PublicMenuAdmin'
 import { StockForm } from './StockForm'
 
 type Editing =
   | { kind: 'category'; category: Category | null }
   | { kind: 'product'; product: Product | null; categoryId: number }
   | { kind: 'stock'; product: Product }
+  | { kind: 'qr' }
 
 const isLow = (product: Product) => product.trackStock && product.stock <= product.lowStockThreshold
 const askDelete = (name: string) =>
@@ -34,6 +36,7 @@ export function MenuAdmin() {
     <>
       <header className="page-head">
         <h1>Menü</h1>
+        {category && <Button onClick={() => setEditing({ kind: 'qr' })}><QrCode aria-hidden />QR menü</Button>}
         {category && <Button variant="primary" onClick={() => setEditing({ kind: 'product', product: null, categoryId: category.id })}><Plus aria-hidden />Ürün ekle</Button>}
       </header>
       {low.length > 0 && <Notice tone="warn">Stoku azalan: {low.map((product) => `${product.name} (${product.stock})`).join(', ')}</Notice>}
@@ -71,6 +74,7 @@ export function MenuAdmin() {
       )}
       {editing?.kind === 'category' && <CategoryForm category={editing.category} categories={categories} onClose={close} onCreated={() => setSelected('last')} />}
       {editing?.kind === 'product' && <ProductForm product={editing.product} categoryId={editing.categoryId} categories={categories} onClose={close} />}
+      {editing?.kind === 'qr' && <PublicMenuAdmin onClose={close} />}
       {editing?.kind === 'stock' && <StockForm product={editing.product} onClose={close} />}
     </>
   )

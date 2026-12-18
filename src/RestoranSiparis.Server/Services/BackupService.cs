@@ -31,11 +31,30 @@ public partial class BackupService(DataPaths paths, RequestGate gate, LiveNotifi
         var name = $"{DailyPrefix}{time.GetLocalNow():yyyy-MM-dd}.zip";
         if (File.Exists(Path.Combine(paths.Backups, name))) return;
         await CreateAsync(name);
-
-        var outdated = new DirectoryInfo(paths.Backups).EnumerateFiles($"{DailyPrefix}*.zip")
-            .OrderByDescending(f => f.Name, StringComparer.Ordinal).Skip(DailyBackupsToKeep).ToList();
-        outdated.ForEach(f => f.Delete());
+        DeleteOutdated(paths.Backups);
     }
+
+    /// <summary>Günün yedeğini başka bir diske yazar; aynı gün yeniden çağrılırsa dosya güncel hâliyle değişir.</summary>
+    public async Task WriteDailyToAsync(string folder)
+    {
+        using var work = new TempFolder(paths.Root);
+        var zip = await WriteZipAsync(work);
+        // Bellek yazarken çıkarılırsa önceki yedek bozulmasın: önce yarım dosya, bitince asıl adı.
+        var draft = Path.Combine(folder, "yarim.tmp");
+        await using (var source = File.OpenRead(zip))
+        await using (var target = File.Create(draft))
+        {
+            await source.CopyToAsync(target);
+            target.Flush(flushToDisk: true);
+        }
+        File.Move(draft, Path.Combine(folder, $"{DailyPrefix}{time.GetLocalNow():yyyy-MM-dd}.zip"), overwrite: true);
+        DeleteOutdated(folder);
+    }
+
+    private static void DeleteOutdated(string folder) =>
+        new DirectoryInfo(folder).EnumerateFiles($"{DailyPrefix}*.zip")
+            .OrderByDescending(f => f.Name, StringComparer.Ordinal).Skip(DailyBackupsToKeep).ToList()
+            .ForEach(f => f.Delete());
 
     public string PathOf(string name)
     {
@@ -46,6 +65,13 @@ public partial class BackupService(DataPaths paths, RequestGate gate, LiveNotifi
     private async Task<string> CreateAsync(string name)
     {
         using var work = new TempFolder(paths.Root);
+        // Yarım kalan bir yedek geçerli görünmesin diye önce geçici dosyaya yazılır.
+        File.Move(await WriteZipAsync(work), Path.Combine(paths.Backups, name), overwrite: true);
+        return name;
+    }
+
+    private async Task<string> WriteZipAsync(TempFolder work)
+    {
         var copy = Path.Combine(work.Path, DatabaseEntry);
         await using (var source = new SqliteConnection(paths.ConnectionString))
         await using (var target = new SqliteConnection(DataPaths.ConnectionStringFor(copy, pooling: false)))
@@ -56,7 +82,6 @@ public partial class BackupService(DataPaths paths, RequestGate gate, LiveNotifi
             await UseSingleFileAsync(target);
         }
 
-        // Yarım kalan bir yedek geçerli görünmesin diye önce geçici dosyaya yazılır.
         var draft = Path.Combine(work.Path, "yedek.zip");
         using (var zip = ZipFile.Open(draft, ZipArchiveMode.Create))
         {
@@ -64,12 +89,11 @@ public partial class BackupService(DataPaths paths, RequestGate gate, LiveNotifi
             foreach (var file in Directory.EnumerateFiles(paths.Uploads))
                 zip.CreateEntryFromFile(file, MediaFolder + Path.GetFileName(file), CompressionLevel.NoCompression);
         }
-        File.Move(draft, Path.Combine(paths.Backups, name), overwrite: true);
-        return name;
+        return draft;
     }
 
     /// <summary>
-    /// Menü, masalar, siparişler ve görünümü yedekten alır. Admin şifresi ile eşleşmiş cihazlar bugünkü hâliyle kalır;
+    /// Menü, masalar, siparişler ve görünümü yedekten alır. Admin şifresi, eşleşmiş cihazlar ve yedek belleği bugünkü hâliyle kalır;
     /// böylece eski bir yedek, kaldırılmış bir telefona yeniden erişim vermez.
     /// </summary>
     public async Task RestoreAsync(string zipPath)
@@ -156,6 +180,8 @@ public partial class BackupService(DataPaths paths, RequestGate gate, LiveNotifi
         old.PasswordHash = now.PasswordHash;
         old.RecoveryHash = now.RecoveryHash;
         old.SetupDone = now.SetupDone;
+        old.BackupDrive = now.BackupDrive;
+        old.BackupCopiedAt = now.BackupCopiedAt;
         await restored.SaveChangesAsync();
         await restored.Devices.ExecuteDeleteAsync();
         restored.Devices.AddRange(await current.Devices.AsNoTracking().ToListAsync());

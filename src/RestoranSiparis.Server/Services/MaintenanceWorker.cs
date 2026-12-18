@@ -5,7 +5,7 @@ using RestoranSiparis.Server.Infrastructure;
 
 namespace RestoranSiparis.Server.Services;
 
-/// <summary>Günlük yedeği alır ve kullanılmayan görselleri temizler.</summary>
+/// <summary>Günlük yedeği alır, kullanılmayan görselleri temizler ve yedeği USB belleğe kopyalar.</summary>
 public class MaintenanceWorker(IServiceScopeFactory scopes, RequestGate gate, ErrorLog errors) : BackgroundService
 {
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(30);
@@ -35,5 +35,7 @@ public class MaintenanceWorker(IServiceScopeFactory scopes, RequestGate gate, Er
         if (!(await db.GetBusinessAsync()).SetupDone) return;
         await scope.ServiceProvider.GetRequiredService<BackupService>().EnsureDailyAsync();
         await scope.ServiceProvider.GetRequiredService<MediaService>().DeleteUnusedAsync(db);
+        // En sonda: arızalı bir bellek diğer işleri engellemesin.
+        await scope.ServiceProvider.GetRequiredService<ExternalBackupService>().CopyIfDueAsync();
     }
 }

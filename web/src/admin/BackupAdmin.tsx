@@ -1,19 +1,21 @@
 import { Download } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import { api, errorText } from '../api'
+import { api, download, errorText } from '../api'
 import { formatDateTime } from '../format'
-import type { Backup } from '../types'
-import { ask, Button, Loading, More, toast, useAction } from '../ui'
+import type { Backup, ExternalBackup } from '../types'
+import { ask, Button, Loading, More, Notice, Select, toast, useAction } from '../ui'
 
 const LONG = 10 * 60_000
 
 export function BackupAdmin() {
   const [backups, setBackups] = useState<Backup[] | null>(null)
+  const [external, setExternal] = useState<ExternalBackup | null>(null)
   const [error, setError] = useState<string | null>(null)
   const { busy, run } = useAction()
 
   const load = useCallback(async () => {
     try {
+      setExternal(await api.get<ExternalBackup>('/admin/backups/external'))
       setBackups(await api.get<Backup[]>('/admin/backups'))
       setError(null)
     } catch (problem) {
@@ -21,17 +23,20 @@ export function BackupAdmin() {
     }
   }, [])
   useEffect(() => void load(), [load])
-  if (!backups) return <Loading error={error} onRetry={() => void load()} />
+  if (!backups || !external) return <Loading error={error} onRetry={() => void load()} />
 
   const last = Math.max(0, ...backups.map((backup) => backup.createdAt))
   const createAndDownload = () =>
     void run(async () => {
       const { name } = await api.post<{ name: string }>('/admin/backups', {}, LONG)
-      const url = URL.createObjectURL(await api.blob(`/admin/backups/${name}`))
-      Object.assign(document.createElement('a'), { href: url, download: name }).click()
-      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+      download(await api.blob(`/admin/backups/${name}`), name)
       await load()
       toast('Yedek alındı')
+    })
+  const selectDrive = (root: string) =>
+    void run(async () => {
+      setExternal(await api.put<ExternalBackup>('/admin/backups/external', { root }, LONG))
+      toast(root ? 'Yedek belleğe kopyalandı' : 'Belleğe kopyalama kapatıldı')
     })
   const restore = async (label: string, request: () => Promise<unknown>) => {
     const sure = await ask({
@@ -59,8 +64,16 @@ export function BackupAdmin() {
       <h2>Yedek</h2>
       <p className="muted">
         Program her gün kendiliğinden yedek alır. {last > 0 && `Son yedek: ${formatDateTime(last)}. `}
-        Bilgisayar bozulursa diye ara sıra indirip USB belleğe koyun.
+        Bilgisayar bozulursa diye bir USB bellek takılı bırakın veya ara sıra yedeği indirin.
       </p>
+      <Select label="USB belleğe kendiliğinden kopyala" value={external.current ?? (external.isOn ? 'missing' : '')} disabled={busy} onChange={(event) => selectDrive(event.target.value)}>
+        <option value="">Kapalı</option>
+        {external.isOn && !external.current && <option value="missing" disabled>Bellek takılı değil</option>}
+        {external.drives.map((drive) => <option key={drive.root} value={drive.root}>{drive.name}</option>)}
+      </Select>
+      {external.current && external.copiedAt && <p className="muted">Saatte bir yenilenir. Son kopya: {formatDateTime(external.copiedAt)}</p>}
+      {external.isOn && !external.current && <Notice tone="warn">Yedek belleği takılı değil. {external.copiedAt && `Son kopya: ${formatDateTime(external.copiedAt)}.`}</Notice>}
+      {!external.current && <div className="inline-note"><span className="muted">Belleği takın, sonra listeyi yenileyin.</span><Button variant="quiet" disabled={busy} onClick={() => void run(load)}>Yenile</Button></div>}
       <div><Button variant="primary" busy={busy} onClick={createAndDownload}>{!busy && <Download aria-hidden />}Yedeği indir</Button></div>
       <More title="Eski bir yedeğe dön">
         <ul className="rows plain-rows">

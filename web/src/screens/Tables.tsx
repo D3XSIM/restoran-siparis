@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react'
 import { useApp, useMoney } from '../context'
+import { hasDraft } from '../draft'
 import { useLive } from '../live'
 import type { Section, TableOrder, Takeaway } from '../types'
 import { Empty, Loading } from '../ui'
@@ -18,13 +19,13 @@ export function Tables() {
     <div className="page">
       <header className="page-head">
         <h1>Masalar</h1>
-        <a className="button plain" href="#/paket/yeni"><Plus aria-hidden />Paket</a>
+        <a className="button plain" href="#/paket/yeni"><Plus aria-hidden />Paket{hasDraft('paket-yeni') && <Unsent />}</a>
       </header>
       {hasTakeaways && (
         <section>
           <h2 className="section-title">Paket ve gel-al</h2>
           <ul className="tables">
-            {takeaways.data.map(({ id, name, order }) => <li key={id}><Card path={`paket/${id}`} name={name} order={order} /></li>)}
+            {takeaways.data.map(({ id, name, order }) => <li key={id}><Card path={`paket/${id}`} name={name} order={order} isUnsent={hasDraft(`paket-${id}`)} /></li>)}
           </ul>
         </section>
       )}
@@ -37,7 +38,7 @@ export function Tables() {
         <section key={section.id}>
           {(sections.length > 1 || hasTakeaways) && <h2 className="section-title">{section.name}</h2>}
           <ul className="tables">
-            {section.tables.map(({ id, name, order }) => <li key={id}><Card path={`masa/${id}`} name={name} order={order} /></li>)}
+            {section.tables.map(({ id, name, order }) => <li key={id}><Card path={`masa/${id}`} name={name} order={order} isUnsent={hasDraft(String(id))} /></li>)}
           </ul>
         </section>
       ))}
@@ -45,7 +46,10 @@ export function Tables() {
   )
 }
 
-function Card({ path, name, order }: { path: string; name: string; order: TableOrder | null }) {
+/** Sipariş yazılıp gönderilmeden çıkıldıysa veya bağlantı koptuysa unutulmasın. */
+const Unsent = () => <span className="unsent-badge">Gönderilmedi</span>
+
+function Card({ path, name, order, isUnsent }: { path: string; name: string; order: TableOrder | null; isUnsent: boolean }) {
   const money = useMoney()
   return (
     <a href={`#/${path}`} className={order ? 'table busy' : 'table'}>
@@ -54,6 +58,7 @@ function Card({ path, name, order }: { path: string; name: string; order: TableO
         ? <span className="table-total">{order.remaining > 0 ? money(order.remaining) : 'Ödendi'}</span>
         : <span className="sr-only">Boş</span>}
       {order && order.readyCount > 0 && <span className="ready-badge">Hazır</span>}
+      {isUnsent && <Unsent />}
     </a>
   )
 }

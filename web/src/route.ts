@@ -5,7 +5,7 @@ const subscribe = (listener: () => void) => {
   return () => removeEventListener('hashchange', listener)
 }
 
-/** Adres: #/masalar, #/masa/5, #/paket/yeni, #/paket/12, #/mutfak, #/admin/menu. Telefonun geri tuşu böylece çalışır. */
+/** Adres: #/masalar, #/masa/5, #/paket/yeni, #/paket/12, #/mutfak, #/admin/menu. Müşterinin QR menüsü #/menu. Telefonun geri tuşu böylece çalışır. */
 export const useRoute = () => useSyncExternalStore(subscribe, () => location.hash).replace(/^#\//, '').split('/')
 
 export const navigate = (path: string) => {

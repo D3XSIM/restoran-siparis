@@ -54,6 +54,7 @@ function Ticket({ ticket, now, busy, onStatus }: {
       <header>
         <h2>{ticket.tableName}</h2>
         <strong className="ticket-age">{isDone ? 'Hazır' : elapsed(ticket.createdAt, now)}</strong>
+        <span>{ticket.createdBy}</span>
       </header>
       <ul>
         {ticket.items.map((item) => (

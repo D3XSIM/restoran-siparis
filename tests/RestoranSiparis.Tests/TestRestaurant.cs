@@ -26,8 +26,9 @@ public sealed class TestRestaurant : IAsyncDisposable
     private readonly ServerHost _host;
     private readonly List<HttpClient> _clients = [];
 
-    private TestRestaurant(ServerHost host, string folder, FakeTime time)
+    private TestRestaurant(ServerHost host, string folder, FakeTime time, List<BackupDrive> drives)
     {
+        Drives = drives;
         _host = host;
         Folder = folder;
         Time = time;
@@ -39,14 +40,17 @@ public sealed class TestRestaurant : IAsyncDisposable
     public HttpClient Till { get; private set; } = null!;
     public string RecoveryCode { get; private set; } = "";
     public DataPaths Paths { get; }
+    /// <summary>Takılı sayılan bellekler. Testler gerçek disklere dokunmaz.</summary>
+    public List<BackupDrive> Drives { get; }
 
     /// <param name="folder">Verilirse o klasördeki mevcut işletme yeniden açılır.</param>
     public static async Task<TestRestaurant> OpenAsync(bool setup = true, string? folder = null)
     {
         folder ??= Path.Combine(Path.GetTempPath(), "restoran-test-" + Guid.NewGuid().ToString("N"));
         var time = new FakeTime();
-        var host = await ServerHost.StartAsync(new ServerOptions(folder) { Port = 0, LoopbackOnly = true, Time = time });
-        var restaurant = new TestRestaurant(host, folder, time);
+        var drives = new List<BackupDrive>();
+        var host = await ServerHost.StartAsync(new ServerOptions(folder) { Port = 0, LoopbackOnly = true, Time = time, FindBackupDrives = () => [.. drives] });
+        var restaurant = new TestRestaurant(host, folder, time, drives);
         var link = await host.CreateTillLinkAsync();
         restaurant.Till = restaurant.Client(link.Split("#token=")[1]);
         if (setup) await restaurant.SetupAsync();
@@ -111,6 +115,13 @@ public sealed class TestRestaurant : IAsyncDisposable
 
     public Task<OrderDto> PayAsync(int orderId, long amount, PaymentMethod method = PaymentMethod.Cash) =>
         Till.PostOk<OrderDto>($"/api/orders/{orderId}/payments", new PaymentRequest(Guid.NewGuid(), method, amount));
+
+    /// <summary>Arka planda çalışan bir servisi, zamanını beklemeden çalıştırır.</summary>
+    public async Task UseAsync<T>(Func<T, Task> work) where T : notnull
+    {
+        await using var scope = _host.Services.CreateAsyncScope();
+        await work(scope.ServiceProvider.GetRequiredService<T>());
+    }
 
     /// <summary>Sunucuyu kapatır ama verisini bırakır.</summary>
     public async Task StopAsync()

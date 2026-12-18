@@ -32,6 +32,12 @@ namespace RestoranSiparis.Server.Data.Migrations
                     b.Property<string>("BackgroundImage")
                         .HasColumnType("TEXT");
 
+                    b.Property<long?>("BackupCopiedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("BackupDrive")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Currency")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -49,6 +55,9 @@ namespace RestoranSiparis.Server.Data.Migrations
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("PublicMenu")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("RecoveryHash")
                         .IsRequired()

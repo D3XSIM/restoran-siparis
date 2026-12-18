@@ -183,7 +183,7 @@ form { display: grid; gap: 1rem; }
 .toast.danger { background: #8f1d16; color: #fff; }
 
 /* ---- İskelet ---- */
-.app { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100dvh; }
+.app { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); height: 100dvh; }
 .app > main { position: relative; overflow-y: auto; }
 .topbar {
   display: flex; align-items: center; gap: 1rem; min-height: 3.75rem;
@@ -197,6 +197,8 @@ form { display: grid; gap: 1rem; }
 .topbar nav { display: flex; gap: 0.25rem; margin-left: auto; }
 .topbar nav a { display: flex; align-items: center; gap: 0.5rem; min-height: var(--touch); padding: 0 0.9rem; border-radius: var(--radius-small); font-weight: 600; text-decoration: none; color: var(--muted); }
 .topbar nav a[aria-current] { background: var(--sunken); color: var(--text); }
+.me { display: flex; align-items: center; gap: 0.45rem; flex: 0 1 auto; min-width: 6rem; max-width: 45%; min-height: var(--touch); margin-left: auto; padding: 0 0.8rem; border: 1px solid var(--line); border-radius: var(--radius-small); background: none; font-weight: 600; }
+.me span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .offline { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.7rem; border-radius: var(--radius-small); background: var(--danger-bg); color: var(--danger); font-weight: 650; font-size: 0.875rem; white-space: nowrap; }
 
 .page { display: grid; gap: 1.25rem; padding: 1.25rem; align-content: start; }
@@ -224,6 +226,9 @@ form { display: grid; gap: 1rem; }
 .table strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 1.375rem; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
 .table-total { font-size: 1.1875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .table.busy { background: var(--accent); border-color: var(--accent-line); color: var(--on-accent); }
+.page-head a.button { position: relative; }
+.unsent-badge { position: absolute; bottom: -0.55rem; left: 50%; transform: translateX(-50%); padding: 0.15rem 0.6rem; border-radius: 1rem; background: var(--danger); color: var(--surface); font-size: 0.8125rem; font-weight: 700; white-space: nowrap; box-shadow: var(--shadow); }
+.page-head .unsent-badge { bottom: -0.95rem; }
 .ready-badge { position: absolute; top: -0.4rem; right: -0.3rem; display: flex; align-items: center; gap: 0.3rem; padding: 0.25rem 0.6rem; border-radius: 1rem; background: #ffc94d; color: #3a2600; font-size: 0.875rem; font-weight: 700; box-shadow: var(--shadow); }
 @media (hover: hover) { .table:hover { border-color: var(--on-bg-muted); } }
 
@@ -307,6 +312,7 @@ form { display: grid; gap: 1rem; }
 .ticket { break-inside: avoid; margin-bottom: 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--text); box-shadow: var(--shadow); overflow: hidden; }
 .ticket > header { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 0.75rem; padding: 0.8rem 1rem; background: var(--accent); color: var(--on-accent); }
 .ticket > header h2 { font-size: 1.375rem; font-weight: 750; overflow-wrap: anywhere; }
+.ticket > header > span { grid-column: 1 / -1; overflow-wrap: anywhere; }
 .ticket-age { font-variant-numeric: tabular-nums; }
 .ticket.late > header { background: #b3261e; color: #fff; }
 .ticket.done > header { background: var(--sunken); color: var(--text); }
@@ -373,6 +379,15 @@ form { display: grid; gap: 1rem; }
 .qr { display: grid; justify-items: center; gap: 0.75rem; text-align: center; }
 .qr img, .qr-empty { width: 15rem; height: 15rem; border-radius: var(--radius); background: #fff; }
 .qr-empty { display: grid; place-items: center; color: #141d18; }
+
+.inline-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 0.75rem; margin-top: -0.6rem; }
+
+/* ---- Müşterinin gördüğü menü ---- */
+.public-menu { width: 100%; max-width: 44rem; margin: 0 auto; grid-template-columns: minmax(0, 1fr); }
+.public-menu .chips { position: sticky; top: 0; z-index: 1; margin: -1rem -1rem 0; padding: 0.75rem 1rem; background: var(--bg); }
+.public-menu section { scroll-margin-top: 4.5rem; }
+.public-menu .thumb { width: 4.5rem; height: 4.5rem; }
+.public-menu .row-text strong { font-size: 1.0625rem; }
 
 /* ---- Telefon ve dar ekran ---- */
 @media (max-width: 56rem) {

@@ -12,6 +12,12 @@ public record ProductRequest(
 public record StockRequest(int? Change, int? SetTo);
 public record ReorderRequest(List<int>? Ids);
 
+public record PublicMenuDto(bool IsOn);
+
+/// <summary>Müşterinin gördüğü menü: stok adedi gibi işletmeye özel bilgiler yoktur.</summary>
+public record PublicProductDto(string Name, string Description, long Price, string? Image, bool IsSoldOut, List<OptionGroup> OptionGroups);
+public record PublicCategoryDto(string Name, List<PublicProductDto> Products);
+
 public class MenuService(AppDb db, LiveNotifier live, MediaService media)
 {
     public const int MaxStock = 1_000_000;
@@ -25,6 +31,23 @@ public class MenuService(AppDb db, LiveNotifier live, MediaService media)
             [.. c.Products.OrderBy(p => p.SortOrder).ThenBy(p => p.Id).Select(p => new ProductDto(p.Id, p.CategoryId, p.Name,
                 p.Description, p.Price, p.Image, p.SortOrder, p.IsAvailable, p.TrackStock, p.Stock, p.LowStockThreshold,
                 p.OptionGroups))]))];
+    }
+
+    public async Task<List<PublicCategoryDto>> GetPublicAsync()
+    {
+        if (!(await db.GetBusinessAsync()).PublicMenu) throw AppException.NotFound("Menü şu anda telefondan görüntülenemiyor.");
+        return [.. (await GetAsync())
+            .Select(c => new PublicCategoryDto(c.Name, [.. c.Products.Where(p => p.IsAvailable)
+                .Select(p => new PublicProductDto(p.Name, p.Description, p.Price, p.Image, p.TrackStock && p.Stock == 0, p.OptionGroups))]))
+            .Where(c => c.Products.Count > 0)];
+    }
+
+    public async Task<PublicMenuDto> GetPublicStateAsync() => new((await db.GetBusinessAsync()).PublicMenu);
+
+    public async Task SetPublicStateAsync(PublicMenuDto request)
+    {
+        (await db.GetBusinessAsync()).PublicMenu = request.IsOn;
+        await db.SaveChangesAsync();
     }
 
     public Task SaveCategoryAsync(int? id, CategoryRequest request)

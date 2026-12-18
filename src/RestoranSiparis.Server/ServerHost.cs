@@ -29,6 +29,7 @@ public record ServerOptions(string DataDirectory)
     /// <summary>Testlerde ağdan erişimi kapatır.</summary>
     public bool LoopbackOnly { get; init; }
     public TimeProvider Time { get; init; } = TimeProvider.System;
+    public FindBackupDrives FindBackupDrives { get; init; } = BackupDrive.FindAll;
 
     public const int DefaultPort = 5080;
 }
@@ -105,6 +106,7 @@ public sealed class ServerHost : IAsyncDisposable
 
         services.AddSingleton(paths);
         services.AddSingleton(options.Time);
+        services.AddSingleton(options.FindBackupDrives);
         services.AddSingleton<ErrorLog>();
         services.AddSingleton<RequestGate>();
         services.AddSingleton<ServerAddress>();
@@ -113,6 +115,7 @@ public sealed class ServerHost : IAsyncDisposable
         services.AddSingleton<LiveNotifier>();
         services.AddSingleton<MediaService>();
         services.AddSingleton<BackupService>();
+        services.AddScoped<ExternalBackupService>();
         services.AddScoped<OrderService>();
         services.AddScoped<ReportService>();
         services.AddScoped<MenuService>();

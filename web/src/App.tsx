@@ -1,4 +1,4 @@
-import { ChefHat, LayoutGrid, Settings } from 'lucide-react'
+import { ChefHat, LayoutGrid, Settings, UserRound } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Admin } from './admin/Admin'
 import { api, errorText } from './api'
@@ -8,7 +8,9 @@ import { AppContext, useApp } from './context'
 import { startLive, useTopics } from './live'
 import { navigate, useRoute } from './route'
 import { Kitchen } from './screens/Kitchen'
+import { NameModal } from './screens/NameModal'
 import { Pair, Unpaired } from './screens/Pair'
+import { PublicMenu } from './screens/PublicMenu'
 import { RecoveryCode, Setup } from './screens/Setup'
 import { NewTakeaway, OpenTakeaway, TableOrder } from './screens/OrderPages'
 import { Tables } from './screens/Tables'
@@ -29,6 +31,7 @@ export function App({ pairingCode }: { pairingCode: string | null }) {
 
 function Session({ initialCode }: { initialCode: string | null }) {
   const token = deviceToken.use()
+  const [page] = useRoute()
   const [code, setCode] = useState(initialCode)
   const [saved, setSaved] = useState<Appearance | null>(null)
   const [preview, setPreview] = useState<Appearance | null>(null)
@@ -74,6 +77,7 @@ function Session({ initialCode }: { initialCode: string | null }) {
   )
 
   if (!appearance) return <Loading error={error} onRetry={() => void loadAppearance()} />
+  if (page === 'menu') return <PublicMenu appearance={appearance} />
   if (code) return <Pair appearance={appearance} code={code} onDone={() => setCode(null)} />
   if (!token) return <Unpaired appearance={appearance} />
   if (recoveryCode) return <RecoveryCode code={recoveryCode} onDone={() => setRecoveryCode(null)} />
@@ -104,8 +108,9 @@ function Shell() {
 }
 
 function Frame({ children }: { children: ReactNode }) {
-  const { appearance, role } = useApp()
+  const { appearance, role, deviceName } = useApp()
   const [page] = useRoute()
+  const [isRenaming, setRenaming] = useState(false)
   const links = [
     { path: 'masalar', label: 'Masalar', icon: LayoutGrid, active: page !== 'mutfak' && page !== 'admin' },
     { path: 'mutfak', label: 'Mutfak', icon: ChefHat, active: page === 'mutfak' },
@@ -123,7 +128,13 @@ function Frame({ children }: { children: ReactNode }) {
             ))}
           </nav>
         )}
+        {role === 'waiter' && (
+          <button type="button" className="me" aria-label={`Garson: ${deviceName}. Değiştir`} onClick={() => setRenaming(true)}>
+            <UserRound aria-hidden /><span>{deviceName}</span>
+          </button>
+        )}
       </header>
+      {isRenaming && <NameModal name={deviceName} onClose={() => setRenaming(false)} />}
       <main>{children}</main>
     </div>
   )

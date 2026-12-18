@@ -25,6 +25,11 @@ public class Business
     public string? Logo { get; set; }
     public int FontScale { get; set; } = 100;
     public string Currency { get; set; } = "₺";
+    /// <summary>Müşteriler QR kodla menüyü görebilir mi?</summary>
+    public bool PublicMenu { get; set; }
+    /// <summary>Yedeğin kopyalandığı bellek ("E:\"). Boşsa kopyalama kapalıdır.</summary>
+    public string? BackupDrive { get; set; }
+    public long? BackupCopiedAt { get; set; }
 
     public const string DefaultAccent = "#1F6F54";
 }
