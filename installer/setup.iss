@@ -1,10 +1,10 @@
 ﻿; Restoran Sipariş kurulumu (Inno Setup 6.3 veya üstü).
 ; Önce programı yayınlayın (README, "Geliştirme" bölümü), sonra:
-;   ISCC.exe /DAppVersion=1.2.0 installer\setup.iss
-; Çıktı: artifacts\RestoranSiparis-Kurulum-1.2.0.exe
+;   ISCC.exe /DAppVersion=1.3.0 installer\setup.iss
+; Çıktı: artifacts\RestoranSiparis-Kurulum-1.3.0.exe
 
 #ifndef AppVersion
-  #define AppVersion "1.2.0"
+  #define AppVersion "1.3.0"
 #endif
 #define AppName "Restoran Sipariş"
 #define AppExe "RestoranSiparis.exe"

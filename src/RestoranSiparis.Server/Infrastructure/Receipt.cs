@@ -10,7 +10,8 @@ public record ReceiptLine(string Text, string Amount = "", LineStyle Style = Lin
 
 /// <summary>Yazıcıdan bağımsız fiş. Kâğıt genişliğine göre yerleştirmek yazıcının işidir.</summary>
 /// <param name="Name">Windows'un yazdırma kuyruğunda görünen ad.</param>
-public record Receipt(string Name, List<ReceiptLine> Lines);
+/// <param name="Logo">En üste basılacak görsel dosyasının içeriği.</param>
+public record Receipt(string Name, List<ReceiptLine> Lines, byte[]? Logo = null);
 
 public interface IReceiptPrinter
 {

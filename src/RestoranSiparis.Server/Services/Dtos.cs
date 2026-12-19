@@ -4,10 +4,10 @@ namespace RestoranSiparis.Server.Services;
 
 public record AppearanceDto(
     bool SetupDone, string Name, ThemeMode Theme, string AccentColor, string? BackgroundColor,
-    string? BackgroundImage, string? Logo, int FontScale, string Currency)
+    string? BackgroundImage, string? Logo, int FontScale, string Currency, string? TableColor, CornerStyle Corners)
 {
     public static AppearanceDto From(Business b) =>
-        new(b.SetupDone, b.Name, b.Theme, b.AccentColor, b.BackgroundColor, b.BackgroundImage, b.Logo, b.FontScale, b.Currency);
+        new(b.SetupDone, b.Name, b.Theme, b.AccentColor, b.BackgroundColor, b.BackgroundImage, b.Logo, b.FontScale, b.Currency, b.TableColor, b.Corners);
 }
 
 public record ProductDto(

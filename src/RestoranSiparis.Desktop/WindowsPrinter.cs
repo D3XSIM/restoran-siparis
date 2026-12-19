@@ -1,6 +1,10 @@
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Drawing.Printing;
+using System.IO;
 using System.Printing;
+using System.Windows.Media.Imaging;
+using System.Runtime.InteropServices;
 using Microsoft.Win32;
 using RestoranSiparis.Server.Infrastructure;
 
@@ -13,6 +17,7 @@ public class WindowsPrinter : IReceiptPrinter
     private const float MaxWidth = 283;
     /// <summary>Bundan dar kâğıtta (58 mm) yazılar küçülür.</summary>
     private const float NarrowWidth = 230;
+    private const float MaxLogoHeight = 80;
 
     public List<string> FindAll() => [.. PrinterSettings.InstalledPrinters.Cast<string>().Where(name => !AsksForFile(name)).Order()];
 
@@ -26,23 +31,25 @@ public class WindowsPrinter : IReceiptPrinter
     {
         var document = new PrintDocument { DocumentName = receipt.Name, PrintController = new StandardPrintController() };
         document.PrinterSettings.PrinterName = printer;
+        var logo = receipt.Logo is null ? null : ReadLogo(receipt.Logo);
+        document.Disposed += (_, _) => logo?.Dispose();
         var next = 0;
         document.BeginPrint += (_, _) => next = 0;
         document.PrintPage += (_, page) =>
         {
             var area = page.PageSettings.PrintableArea;
-            next = Draw(page.Graphics!, receipt.Lines, next, Math.Min(area.Width, MaxWidth), area.Height);
+            next = Draw(page.Graphics!, receipt.Lines, logo, next, Math.Min(area.Width, MaxWidth), area.Height);
             page.HasMorePages = next < receipt.Lines.Count;
         };
         return document;
     }
 
     /// <summary>Sayfaya sığan satırları çizer, sonraki sayfanın ilk satırını döner.</summary>
-    private static int Draw(Graphics graphics, List<ReceiptLine> lines, int first, float width, float height)
+    private static int Draw(Graphics graphics, List<ReceiptLine> lines, Image? logo, int first, float width, float height)
     {
         using var left = new StringFormat(StringFormat.GenericTypographic) { Trimming = StringTrimming.None };
         using var center = new StringFormat(left) { Alignment = StringAlignment.Center };
-        var y = 0f;
+        var y = first == 0 && logo is not null ? DrawLogo(graphics, logo, width) : 0f;
         for (var i = first; i < lines.Count; i++)
         {
             var line = lines[i];
@@ -65,6 +72,43 @@ public class WindowsPrinter : IReceiptPrinter
             y += textHeight + 2;
         }
         return lines.Count;
+    }
+
+    /// <returns>Logonun altındaki ilk boş yer.</returns>
+    private static float DrawLogo(Graphics graphics, Image logo, float width)
+    {
+        var scale = Math.Min(width * 0.7f / logo.Width, MaxLogoHeight / logo.Height);
+        var (logoWidth, logoHeight) = (logo.Width * scale, logo.Height * scale);
+        graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
+        graphics.DrawImage(logo, (width - logoWidth) / 2, 0, logoWidth, logoHeight);
+        return logoHeight + 6;
+    }
+
+    /// <summary>Saydam yerleri beyaz yapar ve büyük görselleri küçültür. Logo okunamazsa fiş logosuz basılır.</summary>
+    private static Bitmap? ReadLogo(byte[] content)
+    {
+        try
+        {
+            // System.Drawing WebP açamaz; Windows'un kendi çözücüsü üç biçimi de açar.
+            using var input = new MemoryStream(content);
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(BitmapDecoder.Create(input, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames[0]));
+            using var png = new MemoryStream();
+            encoder.Save(png);
+            using var image = Image.FromStream(png);
+
+            var scale = Math.Min(1, 800f / Math.Max(image.Width, image.Height));
+            var result = new Bitmap(Math.Max(1, (int)(image.Width * scale)), Math.Max(1, (int)(image.Height * scale)));
+            using var graphics = Graphics.FromImage(result);
+            graphics.Clear(Color.White);
+            graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            graphics.DrawImage(image, 0, 0, result.Width, result.Height);
+            return result;
+        }
+        catch (Exception e) when (e is NotSupportedException or FileFormatException or ArgumentException or IOException or COMException or OverflowException)
+        {
+            return null;
+        }
     }
 
     private static Font FontFor(LineStyle style, float scale) => style switch

@@ -28,17 +28,18 @@ public static class Receipts
     ]);
 
     /// <summary>Müşteriye gösterilen hesap. Mali belge değildir.</summary>
-    public static Receipt ForBill(Order order, Business business, DateTime at)
+    public static Receipt ForBill(Order order, Business business, DateTime at, byte[]? logo = null)
     {
         var totals = OrderMath.Calculate(order);
         var items = order.Items.Where(i => i.Status != ItemStatus.Cancelled).OrderBy(i => i.Id)
             .GroupBy(i => (i.ProductId, i.ProductName, i.Options, i.UnitPrice));
-        var lines = new List<ReceiptLine>
-        {
+        List<ReceiptLine> lines =
+        [
             new(business.Name, Style: LineStyle.Title, IsCentered: true),
+            .. Centered(business.ReceiptHeader),
             ReceiptLine.Rule,
             new(order.TableName, Style: LineStyle.Bold)
-        };
+        ];
         lines.AddRange(Optional(order.CustomerPhone));
         lines.AddRange(Optional(order.CustomerAddress));
         lines.Add(new(at.ToString("d MMMM yyyy HH:mm", Turkish), Style: LineStyle.Small));
@@ -55,20 +56,23 @@ public static class Receipts
         if (totals.Paid > 0) lines.Add(new("Ödenen", $"-{Amount(totals.Paid)}"));
         lines.Add(new(totals.Paid > 0 ? "KALAN" : "TOPLAM", business.Currency + Amount(totals.Remaining), LineStyle.Large));
         lines.Add(ReceiptLine.Rule);
+        lines.AddRange(Centered(business.ReceiptFooter));
         lines.Add(new("Bilgi amaçlıdır, mali değeri yoktur.", Style: LineStyle.Small, IsCentered: true));
-        return new($"Hesap: {order.TableName}", lines);
+        return new($"Hesap: {order.TableName}", lines, logo);
     }
 
-    public static Receipt ForTest(Business business, DateTime at) => new("Deneme fişi",
+    public static Receipt ForTest(Business business, DateTime at, byte[]? logo = null) => new("Deneme fişi",
     [
         new(business.Name, Style: LineStyle.Title, IsCentered: true),
+        .. Centered(business.ReceiptHeader),
         new("Deneme fişi", IsCentered: true),
         ReceiptLine.Rule,
         new("2 x Çay, şöbiyet, ığdır köftesi", Amount(12_345_00)),
         new("TOPLAM", business.Currency + Amount(12_345_00), LineStyle.Large),
         ReceiptLine.Rule,
+        .. Centered(business.ReceiptFooter),
         new(at.ToString("d MMMM yyyy HH:mm", Turkish), Style: LineStyle.Small, IsCentered: true)
-    ]);
+    ], logo);
 
     private static IEnumerable<ReceiptLine> KitchenLines(OrderItem item, int quantity) =>
     [
@@ -78,6 +82,9 @@ public static class Receipts
     ];
 
     private static IEnumerable<ReceiptLine> Optional(string text) => text == "" ? [] : [new ReceiptLine(text)];
+
+    private static IEnumerable<ReceiptLine> Centered(string text) =>
+        text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => new ReceiptLine(line, IsCentered: true));
 
     private static string Time(DateTime at) => at.ToString("HH:mm", Turkish);
 

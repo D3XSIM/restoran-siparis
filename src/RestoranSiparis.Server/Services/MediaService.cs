@@ -31,6 +31,13 @@ public partial class MediaService(DataPaths paths)
             throw AppException.BadRequest("Görsel bulunamadı. Yeniden yükleyin.");
     }
 
+    /// <returns>Görselin içeriği; dosya yoksa null.</returns>
+    public async Task<byte[]?> ReadAsync(string name)
+    {
+        var path = Path.Combine(paths.Uploads, name);
+        return IsValidName(name) && File.Exists(path) ? await File.ReadAllBytesAsync(path) : null;
+    }
+
     public static bool IsValidName(string name) => MediaName().IsMatch(name);
 
     internal static string? DetectExtension(ReadOnlySpan<byte> bytes)

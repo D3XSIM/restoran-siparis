@@ -49,9 +49,11 @@ export function applyTheme(appearance: Appearance) {
   const accent = parse(appearance.accentColor)
   const onBackground = readableOn(background)
   const accentText = adjustFor(surface, accent)
+  const table = parse(appearance.tableColor ?? appearance.accentColor)
 
   const root = document.documentElement
   root.dataset.theme = appearance.theme
+  root.dataset.corners = appearance.corners
   root.style.fontSize = `${appearance.fontScale}%`
   const variables: Record<string, string> = {
     '--bg': css(background),
@@ -62,8 +64,65 @@ export function applyTheme(appearance: Appearance) {
     '--accent-text': css(accentText),
     // Beyaz kart üstünde beyaz düğme gibi seçimlerde sınır çizgisi düğmeyi görünür tutar.
     '--accent-line': css(contrast(accent, surface) < 1.6 ? accentText : accent),
+    '--table': css(table),
+    '--on-table': css(readableOn(table)),
+    '--table-line': css(contrast(table, surface) < 1.6 ? adjustFor(surface, table) : table),
     '--bg-image': appearance.backgroundImage ? `url("/media/${appearance.backgroundImage}")` : 'none',
   }
   for (const [name, value] of Object.entries(variables)) root.style.setProperty(name, value)
   document.title = appearance.name
+  void showLogo(appearance.logo, surface)
+}
+
+export async function loadImage(url: string): Promise<HTMLImageElement> {
+  const image = new Image()
+  image.src = url
+  await image.decode()
+  return image
+}
+
+const DEFAULT_ICON = '/favicon.svg'
+const ICON_SIZE = 128
+let shownLogo = ''
+
+/** Logoyu sekmenin simgesi yapar, kasa penceresi de simgesini buradan alır. Zeminde seçilmeyen logonun arkasına zemin koyar. */
+async function showLogo(logo: string | null, surface: Rgb) {
+  const key = `${logo} ${surface}`
+  if (key === shownLogo) return
+  shownLogo = key
+  const canvas = logo ? await drawIcon(`/media/${logo}`).catch(() => null) : null
+  if (key !== shownLogo) return
+  const link = document.querySelector<HTMLLinkElement>('link[rel=icon]')!
+  link.type = canvas ? 'image/png' : 'image/svg+xml'
+  link.href = canvas ? canvas.toDataURL('image/png') : DEFAULT_ICON
+  const plate = canvas && findPlate(canvas, surface)
+  document.documentElement.style.setProperty('--logo-plate', plate ? css(plate) : 'transparent')
+}
+
+/** Geniş veya uzun logolar kare simgeye bozulmadan sığdırılır. */
+async function drawIcon(url: string): Promise<HTMLCanvasElement> {
+  const image = await loadImage(url)
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = ICON_SIZE
+  const scale = ICON_SIZE / Math.max(image.naturalWidth, image.naturalHeight)
+  const [width, height] = [image.naturalWidth * scale, image.naturalHeight * scale]
+  canvas.getContext('2d')!.drawImage(image, (ICON_SIZE - width) / 2, (ICON_SIZE - height) / 2, width, height)
+  return canvas
+}
+
+/** Saydam zeminli logonun kenarları yüzeyde kayboluyorsa, onları gösterecek zemin rengini döner. */
+function findPlate(canvas: HTMLCanvasElement, surface: Rgb): Rgb | null {
+  const { data } = canvas.getContext('2d')!.getImageData(0, 0, ICON_SIZE, ICON_SIZE)
+  const alpha = (x: number, y: number) => data[(y * ICON_SIZE + x) * 4 + 3]!
+  const edges: Rgb[] = []
+  for (let y = 2; y < ICON_SIZE - 2; y++) {
+    for (let x = 2; x < ICON_SIZE - 2; x++) {
+      const isEdge = alpha(x, y) > 200 && [alpha(x - 2, y), alpha(x + 2, y), alpha(x, y - 2), alpha(x, y + 2)].some((value) => value < 60)
+      if (isEdge) edges.push([...data.subarray((y * ICON_SIZE + x) * 4, (y * ICON_SIZE + x) * 4 + 3)] as Rgb)
+    }
+  }
+  const hiddenOn = (background: Rgb) => edges.filter((color) => contrast(color, background) < 1.8).length
+  const plate = readableOn(surface)
+  const hidden = hiddenOn(surface)
+  return hidden > edges.length * 0.2 && hiddenOn(plate) < hidden ? plate : null
 }

@@ -11,7 +11,7 @@ public record RecoverRequest(string? RecoveryCode, string? NewPassword);
 public record ChangePasswordRequest(string? CurrentPassword, string? NewPassword);
 public record AppearanceRequest(
     string? Name, ThemeMode Theme, string? AccentColor, string? BackgroundColor, string? BackgroundImage,
-    string? Logo, int FontScale, string? Currency);
+    string? Logo, int FontScale, string? Currency, string? TableColor = null, CornerStyle Corners = CornerStyle.Normal);
 
 /// <summary>İlk kurulum, admin şifresi ve görünüm ayarları.</summary>
 public class BusinessService(AppDb db, FloorService floor, MediaService media, AdminSessions sessions, LiveNotifier live)
@@ -83,9 +83,11 @@ public class BusinessService(AppDb db, FloorService floor, MediaService media, A
     public async Task SaveAppearanceAsync(AppearanceRequest request)
     {
         if (!Enum.IsDefined(request.Theme)) throw AppException.BadRequest("Tema geçerli değil.");
+        if (!Enum.IsDefined(request.Corners)) throw AppException.BadRequest("Köşe biçimi geçerli değil.");
         var name = Guard.Text(request.Name, "İşletme adı", 60);
         var accent = Guard.Color(request.AccentColor, "Vurgu rengi");
         var background = request.BackgroundColor is null ? null : Guard.Color(request.BackgroundColor, "Arka plan rengi");
+        var tableColor = request.TableColor is null ? null : Guard.Color(request.TableColor, "Dolu masa rengi");
         var currency = Guard.Text(request.Currency, "Para birimi", 4);
         Guard.Range(request.FontScale, "Yazı boyutu", 85, 140);
         media.EnsureExists(request.Logo);
@@ -100,6 +102,8 @@ public class BusinessService(AppDb db, FloorService floor, MediaService media, A
         business.Logo = request.Logo;
         business.FontScale = request.FontScale;
         business.Currency = currency;
+        business.TableColor = tableColor;
+        business.Corners = request.Corners;
         await db.SaveChangesAsync();
         await live.ChangedAsync(Topics.Appearance);
     }

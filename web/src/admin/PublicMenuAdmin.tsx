@@ -2,6 +2,8 @@ import { Download } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, download, errorText } from '../api'
 import { useApp } from '../context'
+import { loadImage } from '../theme'
+import type { Appearance } from '../types'
 import { Button, Loading, Modal, Notice, Switch, useAction } from '../ui'
 import { NetworkAddress, useNetworkAddress } from './NetworkAddress'
 
@@ -46,7 +48,7 @@ export function PublicMenuAdmin({ onClose }: { onClose: () => void }) {
             <div className="qr">
               <img src={qr.qrImage} alt="Menü QR kodu" />
               <p>Kodu yazdırıp masalara koyun. Müşterinin telefonu <strong>bu bilgisayarla aynı ağda</strong> olmalı, mobil internetle açılmaz.</p>
-              <Button variant="primary" busy={busy} onClick={() => void run(async () => download(await drawCard(appearance.name, qr.qrImage), 'qr-menu.png'))}>
+              <Button variant="primary" busy={busy} onClick={() => void run(async () => download(await drawCard(appearance, qr.qrImage), 'qr-menu.png'))}>
                 {!busy && <Download aria-hidden />}Yazdırmak için indir
               </Button>
             </div>
@@ -59,24 +61,29 @@ export function PublicMenuAdmin({ onClose }: { onClose: () => void }) {
   )
 }
 
-/** Masaya konacak kart: işletme adı, kod ve ne işe yaradığı. */
-async function drawCard(name: string, qrImage: string): Promise<Blob> {
-  const image = new Image()
-  image.src = qrImage
-  await image.decode()
+/** Masaya konacak kart: logo, işletme adı, kod ve ne işe yaradığı. */
+async function drawCard({ name, logo }: Appearance, qrImage: string): Promise<Blob> {
+  const image = await loadImage(qrImage)
+  const mark = logo ? await loadImage(`/media/${logo}`).catch(() => null) : null
+  const top = mark ? 200 : 0
   const canvas = document.createElement('canvas')
   canvas.width = 1000
-  canvas.height = 1300
+  canvas.height = 1300 + top
   const context = canvas.getContext('2d')!
   context.fillStyle = '#fff'
   context.fillRect(0, 0, canvas.width, canvas.height)
+  if (mark) {
+    const scale = Math.min(700 / mark.naturalWidth, 190 / mark.naturalHeight)
+    const [width, height] = [mark.naturalWidth * scale, mark.naturalHeight * scale]
+    context.drawImage(mark, (canvas.width - width) / 2, 50 + (190 - height) / 2, width, height)
+  }
   context.imageSmoothingEnabled = false
-  context.drawImage(image, 50, 200, 900, 900)
+  context.drawImage(image, 50, top + 200, 900, 900)
   context.fillStyle = '#000'
   context.textAlign = 'center'
   context.font = "700 76px 'Hanken Grotesk Variable', sans-serif"
-  context.fillText(name, 500, 160, 900)
+  context.fillText(name, 500, top + 160, 900)
   context.font = "600 52px 'Hanken Grotesk Variable', sans-serif"
-  context.fillText('Menü için kodu okutun', 500, 1190, 900)
+  context.fillText('Menü için kodu okutun', 500, top + 1190, 900)
   return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Görsel hazırlanamadı.')))))
 }

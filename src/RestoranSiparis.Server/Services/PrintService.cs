@@ -13,8 +13,11 @@ public record PrintersDto(List<string> Printers, string? Kitchen, string? Bill);
 public record PrintersRequest(string? Kitchen, string? Bill);
 public record TestPrintRequest(string? Printer);
 
+/// <summary>Hesap fişindeki işletmeye özel yazılar.</summary>
+public record ReceiptTextDto(string? Header, string? Footer, bool ShowLogo);
+
 /// <summary>Yazıcı seçimi ve hesap fişi.</summary>
-public class PrintService(AppDb db, IReceiptPrinter printer, KitchenPrintWorker kitchen, LiveNotifier live, ErrorLog errors, TimeProvider time)
+public class PrintService(AppDb db, MediaService media, IReceiptPrinter printer, KitchenPrintWorker kitchen, LiveNotifier live, ErrorLog errors, TimeProvider time)
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(15);
 
@@ -37,8 +40,36 @@ public class PrintService(AppDb db, IReceiptPrinter printer, KitchenPrintWorker 
     public async Task TestAsync(TestPrintRequest request)
     {
         var name = Valid(request.Printer, null) ?? throw AppException.BadRequest("Önce bir yazıcı seçin.");
-        await PrintAsync(name, Receipts.ForTest(await db.GetBusinessAsync(), LocalNow));
+        var business = await db.GetBusinessAsync();
+        await PrintAsync(name, Receipts.ForTest(business, LocalNow, await ReadLogoAsync(business)));
     }
+
+    public async Task<ReceiptTextDto> GetReceiptTextAsync()
+    {
+        var business = await db.GetBusinessAsync();
+        return new(business.ReceiptHeader, business.ReceiptFooter, business.ReceiptLogo);
+    }
+
+    public async Task SaveReceiptTextAsync(ReceiptTextDto request)
+    {
+        var header = ValidText(request.Header, "Üst yazı");
+        var footer = ValidText(request.Footer, "Alt yazı");
+        var business = await db.GetBusinessAsync();
+        business.ReceiptHeader = header;
+        business.ReceiptFooter = footer;
+        business.ReceiptLogo = request.ShowLogo;
+        await db.SaveChangesAsync();
+    }
+
+    private static string ValidText(string? value, string label)
+    {
+        var lines = Guard.OptionalText(value, label, 200).Split('\n').Select(line => line.Trim()).Where(line => line != "").ToList();
+        if (lines.Count > 5) throw AppException.BadRequest($"{label} en fazla 5 satır olabilir.");
+        return string.Join('\n', lines);
+    }
+
+    private async Task<byte[]?> ReadLogoAsync(Business business) =>
+        business is { ReceiptLogo: true, Logo: { } logo } ? await media.ReadAsync(logo) : null;
 
     public async Task PrintBillAsync(int orderId)
     {
@@ -46,7 +77,7 @@ public class PrintService(AppDb db, IReceiptPrinter printer, KitchenPrintWorker 
         var name = business.BillPrinter ?? throw AppException.Conflict("Hesap yazıcısı seçilmemiş. Admin panelinde Cihazlar sayfasından seçin.");
         var order = await db.Orders.AsNoTracking().AsSplitQuery().Include(o => o.Items).Include(o => o.Payments)
             .FirstOrDefaultAsync(o => o.Id == orderId) ?? throw AppException.NotFound("Hesap bulunamadı.");
-        await PrintAsync(name, Receipts.ForBill(order, business, LocalNow));
+        await PrintAsync(name, Receipts.ForBill(order, business, LocalNow, await ReadLogoAsync(business)));
     }
 
     /// <summary>Düğmeye basan kişi bekliyor; yazdırılamazsa sonradan kendiliğinden basılmaz.</summary>

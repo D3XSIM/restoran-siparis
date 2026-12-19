@@ -5,6 +5,7 @@ namespace RestoranSiparis.Server.Data;
 // Zamanlar UTC Unix milisaniye, tutarlar kuruş olarak tutulur.
 
 public enum ThemeMode { Light, Dark }
+public enum CornerStyle { Square, Normal, Round }
 public enum DeviceRole { Till, Waiter, Kitchen }
 public enum ItemStatus { Waiting, Preparing, Ready, Served, Cancelled }
 public enum PaymentMethod { Cash, Card }
@@ -24,6 +25,9 @@ public class Business
     /// <summary>Boşsa temanın kendi zemini kullanılır.</summary>
     public string? BackgroundColor { get; set; }
     public string? BackgroundImage { get; set; }
+    /// <summary>Dolu masaların rengi. Boşsa ana renk kullanılır.</summary>
+    public string? TableColor { get; set; }
+    public CornerStyle Corners { get; set; } = CornerStyle.Normal;
     public string? Logo { get; set; }
     public int FontScale { get; set; } = 100;
     public string Currency { get; set; } = "₺";
@@ -35,6 +39,11 @@ public class Business
     /// <summary>Windows'taki yazıcı adları. Boşsa o fiş basılmaz.</summary>
     public string? KitchenPrinter { get; set; }
     public string? BillPrinter { get; set; }
+    /// <summary>Hesap fişinde işletme adının altındaki yazı: adres, telefon gibi.</summary>
+    public string ReceiptHeader { get; set; } = "";
+    /// <summary>Hesap fişinin sonundaki yazı: teşekkür gibi.</summary>
+    public string ReceiptFooter { get; set; } = "";
+    public bool ReceiptLogo { get; set; } = true;
 
     public const string DefaultAccent = "#1F6F54";
 }

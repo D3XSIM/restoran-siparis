@@ -13,7 +13,11 @@ export type Appearance = {
   logo: string | null
   fontScale: number
   currency: string
+  tableColor: string | null
+  corners: 'square' | 'normal' | 'round'
 }
+
+export type ReceiptText = { header: string; footer: string; showLogo: boolean }
 
 /** price: ürün fiyatına eklenen fark, eksi olabilir. */
 export type OptionGroup = { name: string; isMultiple: boolean; options: { name: string; price: number }[] }

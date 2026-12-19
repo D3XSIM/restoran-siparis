@@ -41,6 +41,10 @@ namespace RestoranSiparis.Server.Data.Migrations
                     b.Property<string>("BillPrinter")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Corners")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Currency")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -65,12 +69,26 @@ namespace RestoranSiparis.Server.Data.Migrations
                     b.Property<bool>("PublicMenu")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("ReceiptFooter")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ReceiptHeader")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("ReceiptLogo")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("RecoveryHash")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("SetupDone")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("TableColor")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Theme")
                         .IsRequired()

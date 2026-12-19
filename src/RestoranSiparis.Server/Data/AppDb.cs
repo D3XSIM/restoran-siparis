@@ -26,6 +26,7 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     protected override void ConfigureConventions(ModelConfigurationBuilder config)
     {
         config.Properties<ThemeMode>().HaveConversion<string>();
+        config.Properties<CornerStyle>().HaveConversion<string>();
         config.Properties<DeviceRole>().HaveConversion<string>();
         config.Properties<ItemStatus>().HaveConversion<string>();
         config.Properties<PaymentMethod>().HaveConversion<string>();

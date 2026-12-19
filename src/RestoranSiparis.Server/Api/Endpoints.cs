@@ -95,6 +95,8 @@ public static class Endpoints
         secure.MapGet("/reports", (string? period, DateOnly? date, ReportService reports) => reports.GetAsync(ParsePeriod(period), date));
         secure.MapGet("/reports/excel", async (string? period, DateOnly? date, ReportService reports) =>
             Results.File(await reports.GetExcelAsync(ParsePeriod(period), date), Xlsx.ContentType));
+        secure.MapGet("/receipt", (PrintService printing) => printing.GetReceiptTextAsync());
+        secure.MapPut("/receipt", (ReceiptTextDto request, PrintService printing) => printing.SaveReceiptTextAsync(request));
         secure.MapPut("/appearance", (AppearanceRequest request, BusinessService business) => business.SaveAppearanceAsync(request));
         secure.MapPost("/media", async (IFormFile file, MediaService media) => new { Name = await media.SaveAsync(file) })
             .DisableAntiforgery(); // Oturum çerezde değil başlıkta taşındığı için sahte form gönderimi mümkün değil.

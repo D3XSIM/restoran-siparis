@@ -1,7 +1,9 @@
 ﻿using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media.Imaging;
 using Microsoft.Web.WebView2.Core;
 using RestoranSiparis.Server.Services;
 
@@ -13,6 +15,7 @@ public partial class MainWindow : Window
     private readonly string _serverUrl;
     private readonly string _tillLink;
     private readonly string _webViewDirectory;
+    private readonly System.Windows.Media.ImageSource _defaultIcon;
     private bool _closeWithoutAsking;
 
     public MainWindow(string serverUrl, string tillLink, string webViewDirectory)
@@ -21,6 +24,7 @@ public partial class MainWindow : Window
         _tillLink = tillLink;
         _webViewDirectory = webViewDirectory;
         InitializeComponent();
+        _defaultIcon = Icon;
         Loaded += async (_, _) => await OpenAsync();
         PreviewKeyDown += OnKey;
         Web.PreviewKeyDown += OnKey;
@@ -49,6 +53,7 @@ public partial class MainWindow : Window
         core.Settings.IsStatusBarEnabled = false;
         core.Settings.IsGeneralAutofillEnabled = false;
         core.DocumentTitleChanged += (_, _) => Title = core.DocumentTitle;
+        core.FaviconChanged += (_, _) => ShowIcon(core.FaviconUri);
         core.NewWindowRequested += (_, e) =>
         {
             e.Handled = true;
@@ -61,6 +66,27 @@ public partial class MainWindow : Window
                 core.Reload();
         };
         core.Navigate(_tillLink);
+    }
+
+    /// <summary>İşletmenin logosu pencerenin ve görev çubuğunun simgesi olur. Logo yoksa programın simgesi kalır.</summary>
+    private void ShowIcon(string uri)
+    {
+        // Sayfa logoyu adresin içinde gönderir. WebView2'nin kendi verdiği simge 16 piksele küçülmüş olur.
+        const string prefix = "data:image/png;base64,";
+        try
+        {
+            if (!uri.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                Icon = _defaultIcon;
+                return;
+            }
+            using var content = new MemoryStream(Convert.FromBase64String(uri[prefix.Length..]));
+            Icon = BitmapFrame.Create(content, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+        }
+        catch (Exception e) when (e is FormatException or NotSupportedException or FileFormatException)
+        {
+            Icon = _defaultIcon;
+        }
     }
 
     private bool IsOwnPage(string url) =>

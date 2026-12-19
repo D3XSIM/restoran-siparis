@@ -27,7 +27,8 @@ Görüntülerdeki işletme, isimler ve satışlar örnektir.
 - **Garson adı:** siparişi kimin aldığı hesapta, mutfakta ve raporda görünür
 - **QR menü:** müşteri masadaki kodu okutup menüye telefonundan bakar, sipariş veremez
 - **Stok:** satıldıkça düşer, azalınca uyarır, bitince satışa kapanır
-- **Görünüm:** logo, işletme adı, açık veya koyu tema, renkler, arka plan resmi, yazı boyutu
+- **Görünüm:** logo, işletme adı, hazır renk takımları, açık veya koyu tema, dolu masa rengi, arka plan resmi, köşe biçimi, yazı boyutu
+- **İşletmeye özel fiş:** hesapta logo, adres, telefon ve teşekkür yazısı
 
 ## Kurulum
 
@@ -77,7 +78,7 @@ Eşleşmemiş telefon yalnızca menüyü görür. Masaları, hesapları ve stok 
 
 **Mutfak fişi** sipariş gönderilince kendiliğinden çıkar. Hazır olmamış bir ürün iptal edilirse mutfağa "İPTAL" fişi gider. "Mutfağa gönder" seçeneği kapalı kategoriler (şişe içecek gibi) fişe yazılmaz. Masa taşıma ve birleştirmede yeni fiş çıkmaz.
 
-**Hesap**, masanın hesabındaki yazdır düğmesiyle çıkar. Garson telefonundan da basılabilir. Fişte "mali değeri yoktur" yazar.
+**Hesap**, masanın hesabındaki yazdır düğmesiyle çıkar. Üstündeki logo ile üst ve alt yazılar **Admin > Görünüm** sayfasından değişir. Garson telefonundan da basılabilir. Fişte "mali değeri yoktur" yazar.
 
 Yazıcı bozulursa sipariş alınmaya devam eder ve masa listesinde uyarı çıkar. Bekleyen mutfak fişleri yazıcı düzelince basılır, programda bir saatten uzun bekleyenler atlanır. Bazı yazıcılar kâğıdın bittiğini Windows'a bildirmez, o zaman uyarı çıkmaz.
 
