@@ -41,6 +41,12 @@ export const formatDateTime = (ms: number) => dateTime.format(ms)
 const time = new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit' })
 export const formatTime = (ms: number) => time.format(ms)
 
+/** Bu bilgisayarın saatine göre gün: "2026-12-19" */
+export function dayOf(ms: number): string {
+  const date = new Date(ms)
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
+}
+
 // Takvim günleri "2026-12-19" biçimindedir; saat dilimi günü kaydırmasın diye UTC ile hesaplanır.
 const dayFormat = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'UTC' })
 export const formatDay = (day: string) => dayFormat.format(new Date(day))

@@ -9,6 +9,7 @@ public record NewItem(int ProductId, int Quantity, string? Note, List<ChosenOpti
 public record SubmitItemsRequest(Guid SubmissionId, List<NewItem>? Items);
 public record NewTakeawayRequest(Guid SubmissionId, List<NewItem>? Items, CustomerDto? Customer);
 public record MoveRequest(int TableId);
+public record MergeRequest(int IntoOrderId);
 public record CancelItemRequest(int Quantity, string? Reason);
 public record ItemStatusRequest(List<int>? ItemIds, ItemStatus Status);
 public record DiscountRequest(int Percent, long Amount);
@@ -199,6 +200,35 @@ public class OrderService(AppDb db, LiveNotifier live, TimeProvider time)
             current.TableName = target.Name;
             await db.SaveChangesAsync();
             return current;
+        });
+        await live.ChangedAsync(Topics.Tables, Topics.Kitchen);
+        return OrderDto.From(order);
+    }
+
+    /// <summary>İki masanın hesabını tek hesapta toplar; taşınan hesabın masası boşalır. Ürünler ve ödemeler olduğu gibi kalır.</summary>
+    public async Task<OrderDto> MergeAsync(int orderId, int intoOrderId)
+    {
+        if (orderId == intoOrderId) throw AppException.BadRequest("Hesap kendisiyle birleştirilemez.");
+        var order = await db.InTransactionAsync(async () =>
+        {
+            var source = await LoadOpenAsync(orderId);
+            var target = await LoadOpenAsync(intoOrderId);
+            if (source.TableId is null || target.TableId is null) throw AppException.Conflict("Yalnızca masa hesapları birleştirilebilir.");
+
+            // Bir masanın yüzde indirimi ötekinin ürünlerine yayılmasın; iki indirim tutar olarak toplanır.
+            target.DiscountAmount = OrderMath.Calculate(source).Discount + OrderMath.Calculate(target).Discount;
+            target.DiscountPercent = 0;
+            target.OpenedAt = Math.Min(source.OpenedAt, target.OpenedAt);
+            await db.SaveChangesAsync();
+
+            await db.OrderItems.Where(i => i.OrderId == orderId).ExecuteUpdateAsync(i => i.SetProperty(x => x.OrderId, intoOrderId));
+            await db.Payments.Where(p => p.OrderId == orderId).ExecuteUpdateAsync(p => p.SetProperty(x => x.OrderId, intoOrderId));
+            // Yanıtı alınamamış bir gönderim yeniden denenirse birleşen hesabı bulsun.
+            await db.Submissions.Where(s => s.OrderId == orderId).ExecuteUpdateAsync(s => s.SetProperty(x => x.OrderId, intoOrderId));
+            await db.Orders.Where(o => o.Id == orderId).ExecuteDeleteAsync();
+
+            db.ChangeTracker.Clear(); // Toplu güncelleme yüklü nesnelere yansımaz.
+            return await LoadAsync(intoOrderId);
         });
         await live.ChangedAsync(Topics.Tables, Topics.Kitchen);
         return OrderDto.From(order);

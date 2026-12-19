@@ -9,7 +9,7 @@ public record AddTablesRequest(int SectionId, int Count);
 public record TableRequest(int SectionId, string? Name);
 
 /// <summary>Bölüm ve masa tanımları.</summary>
-public class FloorService(AppDb db, LiveNotifier live)
+public class FloorService(AppDb db, LiveNotifier live, TimeProvider time)
 {
     private const int MaxTables = 500;
 
@@ -88,6 +88,9 @@ public class FloorService(AppDb db, LiveNotifier live)
         var table = await FindTableAsync(id);
         if (await db.Orders.AnyAsync(o => o.TableId == id && o.IsOpen))
             throw AppException.Conflict("Açık hesabı olan masa silinemez.");
+        var now = time.GetUtcNow().ToUnixTimeMilliseconds();
+        if (await db.Reservations.AnyAsync(r => r.TableId == id && r.At > now))
+            throw AppException.Conflict("Bu masaya rezervasyon yazılmış. Önce rezervasyonu silin veya başka masaya alın.");
         table.IsDeleted = true;
     });
 

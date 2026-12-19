@@ -52,6 +52,9 @@ export type Table = { id: number; name: string; order: TableOrder | null }
 export type Takeaway = { id: number; name: string; order: TableOrder }
 export type Section = { id: number; name: string; tables: Table[] }
 
+/** hasArrived: saatine yakın masaya hesap açılmış, misafir oturmuş sayılır. */
+export type Reservation = { id: number; tableId: number; tableName: string; at: number; name: string; note: string; hasArrived: boolean }
+
 export type OrderItem = {
   id: number
   productId: number
@@ -128,5 +131,7 @@ export type Device = { id: number; name: string; role: Role; isLocal: boolean; c
 export type Backup = { name: string; size: number; createdAt: number }
 /** current: yedek belleği takılıysa yeri, değilse null. */
 export type ExternalBackup = { drives: { root: string; name: string }[]; isOn: boolean; current: string | null; copiedAt: number | null }
+/** latest: yalnızca kurulu olandan yeni bir sürüm varsa dolu. */
+export type Update = { current: string; latest: string | null; downloadPage: string }
 export type Pairing = { url: string; qrImage: string; expiresAt: number }
 export type RecoveryResult = { recoveryCode: string; adminToken: string }

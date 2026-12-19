@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Input;
 using Microsoft.Web.WebView2.Core;
+using RestoranSiparis.Server.Services;
 
 namespace RestoranSiparis.Desktop;
 
@@ -48,7 +49,11 @@ public partial class MainWindow : Window
         core.Settings.IsStatusBarEnabled = false;
         core.Settings.IsGeneralAutofillEnabled = false;
         core.DocumentTitleChanged += (_, _) => Title = core.DocumentTitle;
-        core.NewWindowRequested += (_, e) => e.Handled = true;
+        core.NewWindowRequested += (_, e) =>
+        {
+            e.Handled = true;
+            if (e.Uri == UpdateChecker.DownloadPage) Process.Start(new ProcessStartInfo(UpdateChecker.DownloadPage) { UseShellExecute = true });
+        };
         core.NavigationStarting += (_, e) => e.Cancel = !IsOwnPage(e.Uri);
         core.ProcessFailed += (_, e) =>
         {

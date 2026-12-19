@@ -150,7 +150,7 @@ form { display: grid; gap: 1rem; }
   border: 1px solid var(--line); border-radius: 2rem; background: var(--surface); color: var(--text);
 }
 .chips button:disabled { opacity: 0.5; }
-.chips button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent-line); color: var(--on-accent); }
+.chips button[aria-pressed='true'], .chips button.busy { background: var(--accent); border-color: var(--accent-line); color: var(--on-accent); }
 
 .tag { flex: none; padding: 0.15rem 0.5rem; border-radius: 0.35rem; background: var(--sunken); color: var(--muted); font-size: 0.8125rem; font-weight: 650; }
 .tag.warn { background: var(--warn-bg); color: var(--warn); }
@@ -225,6 +225,7 @@ form { display: grid; gap: 1rem; }
 .table:active { transform: scale(0.98); }
 .table strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 1.375rem; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
 .table-total { font-size: 1.1875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.table-reserved { font-size: 0.9375rem; font-weight: 600; }
 .table.busy { background: var(--accent); border-color: var(--accent-line); color: var(--on-accent); }
 .page-head a.button { position: relative; }
 .unsent-badge { position: absolute; bottom: -0.55rem; left: 50%; transform: translateX(-50%); padding: 0.15rem 0.6rem; border-radius: 1rem; background: var(--danger); color: var(--surface); font-size: 0.8125rem; font-weight: 700; white-space: nowrap; box-shadow: var(--shadow); }

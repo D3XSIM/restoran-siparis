@@ -42,6 +42,8 @@ public sealed class TestRestaurant : IAsyncDisposable
     public DataPaths Paths { get; }
     /// <summary>Takılı sayılan bellekler. Testler gerçek disklere dokunmaz.</summary>
     public List<BackupDrive> Drives { get; }
+    /// <summary>GitHub'daki son sürüm yerine geçer. Testler internete çıkmaz.</summary>
+    public Func<string?> LatestRelease { get; set; } = () => null;
 
     /// <param name="folder">Verilirse o klasördeki mevcut işletme yeniden açılır.</param>
     public static async Task<TestRestaurant> OpenAsync(bool setup = true, string? folder = null)
@@ -49,8 +51,13 @@ public sealed class TestRestaurant : IAsyncDisposable
         folder ??= Path.Combine(Path.GetTempPath(), "restoran-test-" + Guid.NewGuid().ToString("N"));
         var time = new FakeTime();
         var drives = new List<BackupDrive>();
-        var host = await ServerHost.StartAsync(new ServerOptions(folder) { Port = 0, LoopbackOnly = true, Time = time, FindBackupDrives = () => [.. drives] });
-        var restaurant = new TestRestaurant(host, folder, time, drives);
+        TestRestaurant? restaurant = null;
+        var host = await ServerHost.StartAsync(new ServerOptions(folder)
+        {
+            Port = 0, LoopbackOnly = true, Time = time, FindBackupDrives = () => [.. drives],
+            FindLatestRelease = _ => Task.FromResult(restaurant?.LatestRelease())
+        });
+        restaurant = new TestRestaurant(host, folder, time, drives);
         var link = await host.CreateTillLinkAsync();
         restaurant.Till = restaurant.Client(link.Split("#token=")[1]);
         if (setup) await restaurant.SetupAsync();

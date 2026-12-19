@@ -2,8 +2,22 @@
 
 Restoran, kafe ve lokantalar için ücretsiz sipariş programı. Kasadaki Windows bilgisayara kurulur. Garsonlar telefondan sipariş alır, sipariş mutfak ekranına anında düşer. İnternet gerekmez, aynı Wi-Fi ağı yeterlidir.
 
+![Kasadaki masa listesi: dolu, boş ve rezerve masalar](docs/masalar.jpg)
+
+| Hesap | Mutfak | Rapor |
+| --- | --- | --- |
+| ![Masanın hesabı ve menü](docs/hesap.jpg) | ![Mutfak ekranındaki siparişler](docs/mutfak.jpg) | ![Günlük satış raporu](docs/rapor.jpg) |
+
+| Garsonun telefonu | Sipariş | Müşterinin gördüğü QR menü |
+| --- | --- | --- |
+| <img src="docs/telefon-masalar.jpg" width="240" alt="Telefonda masa listesi"> | <img src="docs/telefon-siparis.jpg" width="240" alt="Telefonda ürün seçimi"> | <img src="docs/telefon-qr-menu.jpg" width="240" alt="Telefonda fiyatlı menü"> |
+
+Görüntülerdeki işletme, isimler ve satışlar örnektir.
+
 - **Masalar:** boş ve dolu masalar, hesap tutarı, hazır olan siparişler
-- **Sipariş:** ürüne dokun, gönder. "Soğansız" gibi notlar, iptal, masa taşıma
+- **Sipariş:** ürüne dokun, gönder. "Soğansız" gibi notlar, iptal
+- **Masa taşıma ve birleştirme:** hesap boş masaya taşınır, dolu masa seçilirse iki hesap birleşir
+- **Rezervasyon:** isim, masa, gün ve saat yazılır. O gün masanın üstünde "Rezerve 20:30" görünür
 - **Ürün seçenekleri:** porsiyon, ekstra malzeme gibi seçimler ve fiyat farkları. Admin > Menü'de ürünün içinden eklenir
 - **Paket ve gel-al:** müşteri adı, telefon ve adresle masasız sipariş. Hem ödenip hem teslim edilince kapanır
 - **Mutfak ekranı:** gelen siparişler, tek dokunuşla "Hazır", sesli uyarı
@@ -52,6 +66,18 @@ Menü internette değil, kasa bilgisayarında durur. Bu yüzden müşterinin tel
 
 Eşleşmemiş telefon yalnızca menüyü görür. Masaları, hesapları ve stok adetlerini göremez. Kasanın IP adresi değişirse basılı kodlar çalışmaz, sabit IP verin.
 
+## Rezervasyon
+
+Masa listesindeki **Rezervasyon** düğmesinden yazılır, garson telefonlarından da yazılabilir. Aynı masaya bir saatten yakın iki rezervasyon yazılamaz.
+
+"Rezerve" yazısı yalnızca bilgi verir, masaya sipariş girilmesini engellemez. Rezervasyona yarım saatten az kala veya sonrasında masaya hesap açılınca misafir gelmiş sayılır ve yazı kalkar. Gelmeyen misafirin yazısı bir saat sonra kaybolur.
+
+## Güncelleme
+
+Yeni sürüm çıkınca admin panelinde haber verilir. Oradaki bağlantıdan kurulum dosyasını indirip açın, veriler yerinde kalır. Kurulu sürüm **Admin > Yedek ve şifre** sayfasının altında yazar.
+
+Program bunun için günde bir kez GitHub'a "son sürüm hangisi?" diye sorar. İnternete çıktığı tek yer burasıdır. İşletmenize ait bilgi gönderilmez, GitHub her web sitesi gibi yalnızca internet adresinizi (IP) görür. İnternet yoksa program aynen çalışır.
+
 ## Yedekleme
 
 Program her gün kendiliğinden yedek alır ve son 14 günü saklar. Bilgisayar bozulursa bu yedekler de kaybolur. Bunun için bir USB bellek takın ve **Admin > Yedek ve şifre** sayfasında seçin. Program yedeği yaklaşık saatte bir belleğe de kopyalar. Bellek bir günden uzun süre takılı kalmazsa rapor sayfasında uyarı çıkar.
@@ -63,7 +89,7 @@ Veriler `C:\ProgramData\RestoranSiparis` klasöründedir. Programı güncellemek
 ## Bilmeniz gerekenler
 
 - Bu program **yazarkasa/ÖKC, e-Adisyon, e-Fatura veya POS cihazı yerine geçmez** ve mali belge üretmez. "Kart" seçeneği yalnızca ödemeyi kaydeder, karttan para çekmez. Yasal yükümlülükleriniz ayrıca devam eder.
-- Paket siparişindeki ad, telefon ve adres yalnızca kasa bilgisayarında ve yedeklerinde saklanır, kendiliğinden silinmez. Bu bilgilerin korunması (KVKK) işletmenin sorumluluğundadır.
+- Paket siparişindeki ad, telefon ve adres yalnızca kasa bilgisayarında ve yedeklerinde saklanır, kendiliğinden silinmez. Rezervasyonlar saatinden bir gün sonra silinir, eski yedeklerde bir süre daha kalır. Bu bilgilerin korunması (KVKK) işletmenin sorumluluğundadır.
 - Fiş yazdırma henüz yok. Rapor bilgi amaçlıdır, Z raporu yerine geçmez.
 - Tek kasa bilgisayarı ve tek şube için tasarlandı.
 
@@ -75,6 +101,7 @@ Veriler `C:\ProgramData\RestoranSiparis` klasöründedir. Programı güncellemek
 - [ ] Ödeme alınınca masa boşalıyor, stok düşüyor
 - [ ] Bilgisayar yeniden başlatılınca açık hesaplar yerinde duruyor
 - [ ] Yedek indiriliyor ve geri yüklenebiliyor
+- [ ] İki masanın hesabı birleşiyor, toplam doğru çıkıyor
 - [ ] USB bellek takılınca yedek kopyalanıyor
 - [ ] QR menü müşterilerin kullanacağı Wi-Fi ağından açılıyor
 

@@ -364,6 +364,33 @@ namespace RestoranSiparis.Server.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("RestoranSiparis.Server.Data.Reservation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("At")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("TableId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TableId");
+
+                    b.ToTable("Reservations");
+                });
+
             modelBuilder.Entity("RestoranSiparis.Server.Data.Section", b =>
                 {
                     b.Property<int>("Id")
@@ -458,6 +485,17 @@ namespace RestoranSiparis.Server.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("RestoranSiparis.Server.Data.Reservation", b =>
+                {
+                    b.HasOne("RestoranSiparis.Server.Data.DiningTable", "Table")
+                        .WithMany()
+                        .HasForeignKey("TableId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Table");
                 });
 
             modelBuilder.Entity("RestoranSiparis.Server.Data.Category", b =>

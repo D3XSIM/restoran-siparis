@@ -49,8 +49,18 @@ public static class Endpoints
             orders.SetCustomerAsync(id, request)).AllowRoles(Till, Waiter);
         api.MapPost("/orders/{id:int}/move", (int id, MoveRequest request, OrderService orders) =>
             orders.MoveAsync(id, request.TableId)).AllowRoles(Till, Waiter);
+        api.MapPost("/orders/{id:int}/merge", (int id, MergeRequest request, OrderService orders) =>
+            orders.MergeAsync(id, request.IntoOrderId)).AllowRoles(Till, Waiter);
         api.MapPost("/items/{id:int}/cancel", (int id, CancelItemRequest request, OrderService orders, HttpContext http) =>
             orders.CancelItemAsync(id, request, http.Device())).AllowRoles(Till, Waiter);
+
+        api.MapGet("/reservations", (ReservationService reservations) => reservations.GetAllAsync()).AllowRoles(Till, Waiter);
+        api.MapPost("/reservations", (ReservationRequest request, ReservationService reservations) =>
+            reservations.SaveAsync(null, request)).AllowRoles(Till, Waiter);
+        api.MapPut("/reservations/{id:int}", (int id, ReservationRequest request, ReservationService reservations) =>
+            reservations.SaveAsync(id, request)).AllowRoles(Till, Waiter);
+        api.MapDelete("/reservations/{id:int}", (int id, ReservationService reservations) =>
+            reservations.DeleteAsync(id)).AllowRoles(Till, Waiter);
 
         api.MapPost("/items/status", (ItemStatusRequest request, OrderService orders, HttpContext http) =>
             orders.SetStatusAsync(request, http.Device()));
@@ -106,6 +116,7 @@ public static class Endpoints
         secure.MapPut("/tables/{id:int}", (int id, TableRequest request, FloorService floor) => floor.UpdateTableAsync(id, request));
         secure.MapDelete("/tables/{id:int}", (int id, FloorService floor) => floor.DeleteTableAsync(id));
 
+        secure.MapGet("/update", (UpdateChecker updates) => updates.Get());
         secure.MapGet("/network", (DeviceService devices) => devices.GetNetwork());
         secure.MapGet("/devices", (DeviceService devices) => devices.GetAllAsync());
         secure.MapPost("/devices/pairing", (PairingRequest request, DeviceService devices) => devices.CreatePairing(request));

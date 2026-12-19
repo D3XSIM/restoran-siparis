@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { api, errorText } from '../api'
 import { navigate } from '../route'
 import { adminToken } from '../session'
-import type { RecoveryResult } from '../types'
+import type { RecoveryResult, Update } from '../types'
 import { Button, Field, Modal, Notice, onSubmit } from '../ui'
 import { RecoveryCode } from '../screens/Setup'
 import { AppearanceAdmin } from './AppearanceAdmin'
@@ -37,9 +37,13 @@ export function Admin({ tab }: { tab: string | undefined }) {
   const token = adminToken.use()
   const [wasOpen, setWasOpen] = useState(token !== null)
   const [recoveryCode, setRecoveryCode] = useState<string | null>(null)
+  const [update, setUpdate] = useState<Update | null>(null)
 
   useEffect(() => {
-    if (token) setWasOpen(true)
+    if (!token) return
+    setWasOpen(true)
+    // Alınamazsa panel bu bilgi olmadan da çalışır.
+    api.get<Update>('/admin/update').then(setUpdate, () => undefined)
   }, [token])
   // Kasayı herkes kullandığı için admin bölümünden çıkınca panel kilitlenir.
   useEffect(() => lock, [])
@@ -58,7 +62,15 @@ export function Admin({ tab }: { tab: string | undefined }) {
         ))}
         <button type="button" onClick={() => navigate('masalar')}><LogOut aria-hidden />Çık</button>
       </nav>
-      <div key={current.id} className="admin-page"><Page /></div>
+      <div key={current.id} className="admin-page">
+        {update?.latest && (
+          <Notice>
+            Yeni sürüm hazır: {update.latest}. <a href={update.downloadPage} target="_blank" rel="noreferrer">İndirin</a> ve açın, verileriniz silinmez.
+          </Notice>
+        )}
+        <Page />
+        {update && current.id === 'ayarlar' && <p className="muted">Sürüm {update.current}</p>}
+      </div>
       {/* Süre dolduğunda yarım kalan form kaybolmasın diye panel arkada açık kalır. */}
       {!token && <Modal title="Oturum süresi doldu" onClose={() => navigate('masalar')}>{login}</Modal>}
     </div>

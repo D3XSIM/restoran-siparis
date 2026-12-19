@@ -148,7 +148,7 @@ export function Bill({ menu, sections, customer, order, draft, draftTotal, sendi
           </dl>
           {draft.lines.length === 0 && <div className="actions">
             {sections
-              ? <Button size="large" onClick={() => setDialog({ kind: isTill ? 'more' : 'move' })}>{isTill ? 'Diğer' : 'Başka masaya taşı'}</Button>
+              ? <Button size="large" onClick={() => setDialog({ kind: isTill ? 'more' : 'move' })}>{isTill ? 'Diğer' : 'Taşı veya birleştir'}</Button>
               : isTill && order.remaining > 0 && <Button size="large" onClick={() => setDialog({ kind: 'discount' })}>İndirim</Button>}
             {isTill && (order.remaining > 0
               ? <Button variant="primary" size="large" onClick={() => setDialog({ kind: 'payment' })}>Ödeme al</Button>
@@ -162,14 +162,14 @@ export function Bill({ menu, sections, customer, order, draft, draftTotal, sendi
       {order && dialog?.kind === 'more' && (
         <Modal title={order.tableName} onClose={close}>
           <div className="choices">
-            <Button size="large" onClick={() => setDialog({ kind: 'move' })}>Başka masaya taşı</Button>
+            <Button size="large" onClick={() => setDialog({ kind: 'move' })}>Taşı veya birleştir</Button>
             <Button size="large" onClick={() => setDialog({ kind: 'discount' })}>İndirim yap</Button>
           </div>
         </Modal>
       )}
       {order && dialog?.kind === 'discount' && <DiscountModal order={order} onClose={close} onDone={finish} />}
       {order && sections && dialog?.kind === 'move' && (
-        <MoveModal sections={sections} order={order} onClose={close} onMoved={(moved) => { toast(`Hesap taşındı: ${moved.tableName}`); navigate(`masa/${moved.tableId}`) }} />
+        <MoveModal sections={sections} order={order} onClose={close} onMoved={(moved) => navigate(`masa/${moved.tableId}`)} />
       )}
       {order && dialog?.kind === 'payment' && <PaymentModal order={order} onClose={close} onDone={finish} />}
     </div>

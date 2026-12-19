@@ -10,6 +10,7 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     public DbSet<Business> Businesses => Set<Business>();
     public DbSet<Section> Sections => Set<Section>();
     public DbSet<DiningTable> Tables => Set<DiningTable>();
+    public DbSet<Reservation> Reservations => Set<Reservation>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Order> Orders => Set<Order>();

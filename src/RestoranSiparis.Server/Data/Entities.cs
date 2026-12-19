@@ -52,6 +52,17 @@ public class DiningTable
     public bool IsDeleted { get; set; }
 }
 
+/// <summary>Saati geçenler bir gün sonra silinir.</summary>
+public class Reservation
+{
+    public int Id { get; set; }
+    public int TableId { get; set; }
+    public DiningTable Table { get; set; } = null!;
+    public long At { get; set; }
+    public string Name { get; set; } = "";
+    public string Note { get; set; } = "";
+}
+
 public class Category
 {
     public int Id { get; set; }

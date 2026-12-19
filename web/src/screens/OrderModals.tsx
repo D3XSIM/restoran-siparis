@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { api } from '../api'
 import { useApp, useMoney } from '../context'
 import { amountInput, parseAmount } from '../format'
-import type { Customer, Order, OrderItem, Section } from '../types'
-import { Button, Field, Modal, onSubmit, Segmented, Stepper, toast, useAction } from '../ui'
+import type { Customer, Order, OrderItem, Section, Table } from '../types'
+import { ask, Button, Field, Modal, onSubmit, Segmented, Stepper, toast, useAction } from '../ui'
 
 const NOTES = ['Soğansız', 'Acısız', 'Acılı', 'Az pişmiş', 'Çok pişmiş', 'Paket']
 const REASONS = ['Müşteri vazgeçti', 'Yanlış girildi', 'Ürün kalmadı']
@@ -110,18 +110,33 @@ export function MoveModal({ order, sections, onClose, onMoved }: {
 }) {
   const money = useMoney()
   const { busy, run } = useAction()
-  const free = sections.map((section) => ({ ...section, tables: section.tables.filter((table) => !table.order) })).filter((section) => section.tables.length > 0)
+  const others = sections.map((section) => ({ ...section, tables: section.tables.filter((table) => table.id !== order.tableId) })).filter((section) => section.tables.length > 0)
+  const send = (action: 'move' | 'merge', body: object, text: string) =>
+    void run(async () => {
+      onMoved(await api.post<Order>(`/orders/${order.id}/${action}`, body))
+      toast(text)
+    })
+  const select = async (table: Table) => {
+    if (!table.order) return send('move', { tableId: table.id }, `Hesap taşındı: ${table.name}`)
+    const intoOrderId = table.order.id
+    const sure = await ask({
+      title: `${table.name} ile birleştirilsin mi?`,
+      text: `${order.tableName} boşalır, iki hesap ${table.name} üzerinde toplanır: ${money(order.remaining + table.order.remaining)}. Bu işlem geri alınamaz.`,
+      action: 'Birleştir',
+    })
+    if (sure) send('merge', { intoOrderId }, `Hesaplar birleştirildi: ${table.name}`)
+  }
   return (
-    <Modal title="Hesabı taşı" onClose={onClose}>
-      <p className="modal-text">{order.tableName} hesabı ({money(order.remaining)}) hangi boş masaya taşınsın?</p>
-      {free.length === 0 && <p className="modal-text">Şu anda boş masa yok.</p>}
-      {free.map((section) => (
+    <Modal title={`${order.tableName} hesabını taşı`} onClose={onClose}>
+      <p className="modal-text">Dolu masayı seçerseniz iki hesap birleşir.</p>
+      {others.map((section) => (
         <section key={section.id}>
-          <h3 className="section-title">{section.name}</h3>
+          {others.length > 1 && <h3 className="section-title">{section.name}</h3>}
           <div className="chips wrap">
             {section.tables.map((table) => (
-              <button key={table.id} type="button" disabled={busy}
-                onClick={() => void run(async () => onMoved(await api.post<Order>(`/orders/${order.id}/move`, { tableId: table.id })))}>{table.name}</button>
+              <button key={table.id} type="button" className={table.order ? 'busy' : undefined} disabled={busy} onClick={() => void select(table)}>
+                {table.name}{table.order && <span className="sr-only"> (dolu)</span>}
+              </button>
             ))}
           </div>
         </section>
