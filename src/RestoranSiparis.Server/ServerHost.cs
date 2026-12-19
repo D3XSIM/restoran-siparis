@@ -32,6 +32,8 @@ public record ServerOptions(string DataDirectory)
     public FindBackupDrives FindBackupDrives { get; init; } = BackupDrive.FindAll;
     public FindLatestRelease FindLatestRelease { get; init; } = UpdateChecker.FindOnGitHubAsync;
 
+    public required IReceiptPrinter Printer { get; init; }
+
     public const int DefaultPort = 5080;
 }
 
@@ -109,6 +111,7 @@ public sealed class ServerHost : IAsyncDisposable
         services.AddSingleton(options.Time);
         services.AddSingleton(options.FindBackupDrives);
         services.AddSingleton(options.FindLatestRelease);
+        services.AddSingleton(options.Printer);
         services.AddSingleton<ErrorLog>();
         services.AddSingleton<RequestGate>();
         services.AddSingleton<ServerAddress>();
@@ -120,12 +123,15 @@ public sealed class ServerHost : IAsyncDisposable
         services.AddScoped<ExternalBackupService>();
         services.AddScoped<OrderService>();
         services.AddScoped<ReservationService>();
+        services.AddScoped<PrintService>();
         services.AddScoped<ReportService>();
         services.AddScoped<MenuService>();
         services.AddScoped<FloorService>();
         services.AddScoped<BusinessService>();
         services.AddScoped<DeviceService>();
         services.AddHostedService<MaintenanceWorker>();
+        services.AddSingleton<KitchenPrintWorker>();
+        services.AddHostedService(provider => provider.GetRequiredService<KitchenPrintWorker>());
         services.AddSingleton<UpdateChecker>();
         services.AddHostedService(provider => provider.GetRequiredService<UpdateChecker>());
 

@@ -92,7 +92,7 @@ public static class Program
         }
     }
 
-    private static ServerOptions ServerOptionsFor(LaunchOptions options) => new(options.DataDirectory) { Port = options.Port, LoopbackOnly = options.LocalOnly };
+    private static ServerOptions ServerOptionsFor(LaunchOptions options) => new(options.DataDirectory) { Port = options.Port, LoopbackOnly = options.LocalOnly, Printer = new WindowsPrinter() };
 
     /// <summary>Kullanıcının düzeltebileceği başlatma hatalarını açıklar; diğerleri için null döner.</summary>
     private static string? Explain(Exception e, LaunchOptions options)

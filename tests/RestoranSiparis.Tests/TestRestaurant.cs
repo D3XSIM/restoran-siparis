@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -42,6 +43,7 @@ public sealed class TestRestaurant : IAsyncDisposable
     public DataPaths Paths { get; }
     /// <summary>Takılı sayılan bellekler. Testler gerçek disklere dokunmaz.</summary>
     public List<BackupDrive> Drives { get; }
+    public FakePrinter Printer { get; private init; } = null!;
     /// <summary>GitHub'daki son sürüm yerine geçer. Testler internete çıkmaz.</summary>
     public Func<string?> LatestRelease { get; set; } = () => null;
 
@@ -51,13 +53,14 @@ public sealed class TestRestaurant : IAsyncDisposable
         folder ??= Path.Combine(Path.GetTempPath(), "restoran-test-" + Guid.NewGuid().ToString("N"));
         var time = new FakeTime();
         var drives = new List<BackupDrive>();
+        var printer = new FakePrinter();
         TestRestaurant? restaurant = null;
         var host = await ServerHost.StartAsync(new ServerOptions(folder)
         {
             Port = 0, LoopbackOnly = true, Time = time, FindBackupDrives = () => [.. drives],
-            FindLatestRelease = _ => Task.FromResult(restaurant?.LatestRelease())
+            Printer = printer, FindLatestRelease = _ => Task.FromResult(restaurant?.LatestRelease())
         });
-        restaurant = new TestRestaurant(host, folder, time, drives);
+        restaurant = new TestRestaurant(host, folder, time, drives) { Printer = printer };
         var link = await host.CreateTillLinkAsync();
         restaurant.Till = restaurant.Client(link.Split("#token=")[1]);
         if (setup) await restaurant.SetupAsync();
@@ -143,6 +146,26 @@ public sealed class TestRestaurant : IAsyncDisposable
     {
         await StopAsync();
         Directory.Delete(Folder, recursive: true);
+    }
+}
+
+/// <summary>Kâğıda basmaz, gelen fişleri saklar.</summary>
+public class FakePrinter : IReceiptPrinter
+{
+    private readonly ConcurrentQueue<(string Printer, Receipt Receipt)> _printed = new();
+
+    public List<string> Installed { get; } = ["Mutfak yazıcısı", "Kasa yazıcısı"];
+    public bool IsBroken { get; set; }
+    public string? Problem { get; set; }
+    public List<(string Printer, Receipt Receipt)> Printed => [.. _printed];
+
+    public List<string> FindAll() => [.. Installed];
+    public string? FindProblem(string printer) => Problem;
+
+    public void Print(string printer, Receipt receipt)
+    {
+        if (IsBroken || !Installed.Contains(printer)) throw new InvalidOperationException("Yazıcı yok");
+        _printed.Enqueue((printer, receipt));
     }
 }
 

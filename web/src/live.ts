@@ -4,7 +4,7 @@ import { api, ApiError, errorText } from './api'
 import { createStore } from './store'
 import { deviceToken } from './session'
 
-export type Topic = 'tables' | 'kitchen' | 'menu' | 'appearance' | 'devices'
+export type Topic = 'tables' | 'kitchen' | 'menu' | 'appearance' | 'devices' | 'printing'
 
 export const isConnected = createStore(false)
 const listeners = new Set<(topics: Topic[] | 'all') => void>()

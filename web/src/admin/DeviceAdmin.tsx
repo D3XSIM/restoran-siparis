@@ -5,6 +5,7 @@ import { elapsed, useNow } from '../format'
 import { useLive } from '../live'
 import type { Device, Pairing, Role } from '../types'
 import { ask, Button, Loading, Modal, Notice, Segmented, toast, useAction } from '../ui'
+import { PrinterAdmin } from './PrinterAdmin'
 import { NetworkAddress, useNetworkAddress } from './NetworkAddress'
 
 const ROLES = {
@@ -48,6 +49,7 @@ export function DeviceAdmin() {
           })}
         </ul>
       </section>
+      <PrinterAdmin />
       {isAdding && <AddDevice count={devices.data.length} onClose={() => setAdding(false)} />}
     </>
   )

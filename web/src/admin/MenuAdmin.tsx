@@ -118,7 +118,7 @@ function CategoryForm({ category, categories, onClose, onCreated }: {
             {categories.map((item, position) => <option key={item.id} value={position}>{position + 1}</option>)}
           </Select>
         )}
-        <Switch label="Mutfak ekranına gönder" hint="Şişe su gibi hazırlanmayan ürünler için kapatın." checked={sendToKitchen} onChange={setSendToKitchen} />
+        <Switch label="Mutfağa gönder" hint="Şişe su gibi hazırlanmayan ürünler için kapatın. Mutfak ekranına ve fişine düşmezler." checked={sendToKitchen} onChange={setSendToKitchen} />
         <footer className="actions">
           {category && <Button variant="danger" disabled={busy} onClick={() => void remove()}>Sil</Button>}
           <Button type="submit" variant="primary" busy={busy}>Kaydet</Button>

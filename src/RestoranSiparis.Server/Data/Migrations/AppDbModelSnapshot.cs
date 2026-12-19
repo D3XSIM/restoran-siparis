@@ -38,12 +38,18 @@ namespace RestoranSiparis.Server.Data.Migrations
                     b.Property<string>("BackupDrive")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("BillPrinter")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Currency")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<int>("FontScale")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("KitchenPrinter")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Logo")
                         .HasColumnType("TEXT");
@@ -307,6 +313,23 @@ namespace RestoranSiparis.Server.Data.Migrations
                     b.HasIndex("OrderId");
 
                     b.ToTable("Payments");
+                });
+
+            modelBuilder.Entity("RestoranSiparis.Server.Data.PrintJob", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Receipt")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PrintJobs");
                 });
 
             modelBuilder.Entity("RestoranSiparis.Server.Data.Product", b =>

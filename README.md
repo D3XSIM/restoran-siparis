@@ -21,6 +21,7 @@ Görüntülerdeki işletme, isimler ve satışlar örnektir.
 - **Ürün seçenekleri:** porsiyon, ekstra malzeme gibi seçimler ve fiyat farkları. Admin > Menü'de ürünün içinden eklenir
 - **Paket ve gel-al:** müşteri adı, telefon ve adresle masasız sipariş. Hem ödenip hem teslim edilince kapanır
 - **Mutfak ekranı:** gelen siparişler, tek dokunuşla "Hazır", sesli uyarı
+- **Fiş yazdırma:** sipariş gönderilince mutfak fişi kendiliğinden çıkar, hesap düğmeyle yazdırılır
 - **Ödeme:** nakit, kart, hesabı bölme, para üstü, indirim
 - **Rapor:** gün, hafta veya ay için ciro, nakit ve kart toplamı, en çok satanlar, garsonlara göre satış, indirimler ve iptaller. Excel dosyası olarak indirilebilir. Gün saat 05.00'te başlar, gece yarısından sonraki satışlar önceki güne yazılır
 - **Garson adı:** siparişi kimin aldığı hesapta, mutfakta ve raporda görünür
@@ -66,6 +67,20 @@ Menü internette değil, kasa bilgisayarında durur. Bu yüzden müşterinin tel
 
 Eşleşmemiş telefon yalnızca menüyü görür. Masaları, hesapları ve stok adetlerini göremez. Kasanın IP adresi değişirse basılı kodlar çalışmaz, sabit IP verin.
 
+## Yazıcı
+
+58 veya 80 mm fiş yazıcıları ve Windows'ta kurulu diğer yazıcılar kullanılabilir. Yazıcı kasa bilgisayarına bağlı veya ondan erişilebilir olmalı.
+
+1. Yazıcıyı kendi sürücüsüyle Windows'a kurun, sürücü ayarından kâğıt genişliğini seçin.
+2. **Admin > Cihazlar > Yazıcı** bölümünde mutfak fişi ve hesap için yazıcı seçin. İkisi aynı yazıcı olabilir.
+3. **Dene**'ye basıp yazıların kâğıda sığdığına bakın.
+
+**Mutfak fişi** sipariş gönderilince kendiliğinden çıkar. Hazır olmamış bir ürün iptal edilirse mutfağa "İPTAL" fişi gider. "Mutfağa gönder" seçeneği kapalı kategoriler (şişe içecek gibi) fişe yazılmaz. Masa taşıma ve birleştirmede yeni fiş çıkmaz.
+
+**Hesap**, masanın hesabındaki yazdır düğmesiyle çıkar. Garson telefonundan da basılabilir. Fişte "mali değeri yoktur" yazar.
+
+Yazıcı bozulursa sipariş alınmaya devam eder ve masa listesinde uyarı çıkar. Bekleyen mutfak fişleri yazıcı düzelince basılır, programda bir saatten uzun bekleyenler atlanır. Bazı yazıcılar kâğıdın bittiğini Windows'a bildirmez, o zaman uyarı çıkmaz.
+
 ## Rezervasyon
 
 Masa listesindeki **Rezervasyon** düğmesinden yazılır, garson telefonlarından da yazılabilir. Aynı masaya bir saatten yakın iki rezervasyon yazılamaz.
@@ -90,7 +105,7 @@ Veriler `C:\ProgramData\RestoranSiparis` klasöründedir. Programı güncellemek
 
 - Bu program **yazarkasa/ÖKC, e-Adisyon, e-Fatura veya POS cihazı yerine geçmez** ve mali belge üretmez. "Kart" seçeneği yalnızca ödemeyi kaydeder, karttan para çekmez. Yasal yükümlülükleriniz ayrıca devam eder.
 - Paket siparişindeki ad, telefon ve adres yalnızca kasa bilgisayarında ve yedeklerinde saklanır, kendiliğinden silinmez. Rezervasyonlar saatinden bir gün sonra silinir, eski yedeklerde bir süre daha kalır. Bu bilgilerin korunması (KVKK) işletmenin sorumluluğundadır.
-- Fiş yazdırma henüz yok. Rapor bilgi amaçlıdır, Z raporu yerine geçmez.
+- Yazdırılan fişler **mali fiş değildir**, yalnızca bilgi verir. Rapor bilgi amaçlıdır, Z raporu yerine geçmez.
 - Tek kasa bilgisayarı ve tek şube için tasarlandı.
 
 ## Gerçek kullanımdan önce deneyin
@@ -102,6 +117,7 @@ Veriler `C:\ProgramData\RestoranSiparis` klasöründedir. Programı güncellemek
 - [ ] Bilgisayar yeniden başlatılınca açık hesaplar yerinde duruyor
 - [ ] Yedek indiriliyor ve geri yüklenebiliyor
 - [ ] İki masanın hesabı birleşiyor, toplam doğru çıkıyor
+- [ ] Mutfak fişi ve hesap kendi yazıcınızdan okunaklı çıkıyor, kâğıt doğru yerden kesiliyor
 - [ ] USB bellek takılınca yedek kopyalanıyor
 - [ ] QR menü müşterilerin kullanacağı Wi-Fi ağından açılıyor
 

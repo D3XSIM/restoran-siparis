@@ -62,6 +62,9 @@ public static class Endpoints
         api.MapDelete("/reservations/{id:int}", (int id, ReservationService reservations) =>
             reservations.DeleteAsync(id)).AllowRoles(Till, Waiter);
 
+        api.MapGet("/printing", (PrintService printing) => printing.GetStateAsync()).AllowRoles(Till, Waiter);
+        api.MapPost("/orders/{id:int}/print", (int id, PrintService printing) => printing.PrintBillAsync(id)).AllowRoles(Till, Waiter);
+
         api.MapPost("/items/status", (ItemStatusRequest request, OrderService orders, HttpContext http) =>
             orders.SetStatusAsync(request, http.Device()));
         api.MapGet("/kitchen", (OrderService orders) => orders.GetKitchenAsync()).AllowRoles(Till, Kitchen);
@@ -121,6 +124,10 @@ public static class Endpoints
         secure.MapGet("/devices", (DeviceService devices) => devices.GetAllAsync());
         secure.MapPost("/devices/pairing", (PairingRequest request, DeviceService devices) => devices.CreatePairing(request));
         secure.MapDelete("/devices/{id:int}", (int id, DeviceService devices) => devices.RemoveAsync(id));
+
+        secure.MapGet("/printers", (PrintService printing) => printing.GetPrintersAsync());
+        secure.MapPut("/printers", (PrintersRequest request, PrintService printing) => printing.SelectAsync(request));
+        secure.MapPost("/printers/test", (TestPrintRequest request, PrintService printing) => printing.TestAsync(request));
 
         secure.MapGet("/backups", (BackupService backups) => backups.GetAll());
         secure.MapPost("/backups", async (BackupService backups) => new { Name = await backups.CreateManualAsync() });

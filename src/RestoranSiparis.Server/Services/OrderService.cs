@@ -15,8 +15,11 @@ public record ItemStatusRequest(List<int>? ItemIds, ItemStatus Status);
 public record DiscountRequest(int Percent, long Amount);
 public record PaymentRequest(Guid PaymentId, PaymentMethod Method, long Amount);
 
-public class OrderService(AppDb db, LiveNotifier live, TimeProvider time)
+public class OrderService(AppDb db, LiveNotifier live, KitchenPrintWorker kitchenPrinter, TimeProvider time)
 {
+    /// <summary>Peşin ödenen hesabın ürünleri bu süre mutfakta bekler. Ekran yerine fiş kullanan mutfakta "Hazır" diyen olmaz.</summary>
+    private static readonly long KeepPaidInKitchen = (long)TimeSpan.FromHours(3).TotalMilliseconds;
+
     private long Now => time.GetUtcNow().ToUnixTimeMilliseconds();
 
     public async Task<List<SectionDto>> GetTablesAsync()
@@ -128,6 +131,7 @@ public class OrderService(AppDb db, LiveNotifier live, TimeProvider time)
 
             var current = await findOrder();
             var ids = lines.Select(l => l.ProductId).Distinct().ToList();
+            var added = new List<OrderItem>();
             var products = await db.Products.Include(p => p.Category).Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id);
 
             foreach (var line in lines)
@@ -145,7 +149,7 @@ public class OrderService(AppDb db, LiveNotifier live, TimeProvider time)
                     stockChanged = true;
                 }
                 var options = FindOptions(product, line.Options ?? []);
-                current.Items.Add(new OrderItem
+                added.Add(new OrderItem
                 {
                     SubmissionId = request.SubmissionId,
                     ProductId = product.Id,
@@ -162,14 +166,26 @@ public class OrderService(AppDb db, LiveNotifier live, TimeProvider time)
                     StatusChangedAt = Now
                 });
             }
+            current.Items.AddRange(added);
+            var forKitchen = added.Where(i => i.ForKitchen).ToList();
+            if (forKitchen.Count > 0)
+                await PrintInKitchenAsync(at => Receipts.ForKitchen(current.TableName, forKitchen, device.Name, at));
             await db.SaveChangesAsync();
             db.Submissions.Add(new Submission { Id = request.SubmissionId, OrderId = current.Id, CreatedAt = Now });
             await db.SaveChangesAsync();
             return current;
         });
 
+        kitchenPrinter.Wake();
         await live.ChangedAsync(stockChanged ? [Topics.Tables, Topics.Kitchen, Topics.Menu] : [Topics.Tables, Topics.Kitchen]);
         return OrderDto.From(order);
+    }
+
+    /// <summary>Mutfak yazıcısı seçiliyse fişi sıraya koyar; siparişle birlikte kaydedilir.</summary>
+    private async Task PrintInKitchenAsync(Func<DateTime, Receipt> create)
+    {
+        if ((await db.GetBusinessAsync()).KitchenPrinter is not null)
+            db.PrintJobs.Add(new PrintJob { CreatedAt = Now, Receipt = create(time.GetLocalNow().DateTime) });
     }
 
     /// <summary>Fiyatı cihaz değil menü belirler. Telefonda bekleyen sipariş menünün eski hâlinden kalmış olabilir.</summary>
@@ -249,6 +265,9 @@ public class OrderService(AppDb db, LiveNotifier live, TimeProvider time)
                 throw AppException.Forbidden("Hazırlanmaya başlanan ürünü yalnızca kasa iptal edebilir.");
             Guard.Range(request.Quantity, "İptal adedi", 1, item.Quantity);
 
+            if (item.ForKitchen && item.Status is (ItemStatus.Waiting or ItemStatus.Preparing))
+                await PrintInKitchenAsync(at => Receipts.ForCancelled(current.TableName, item, request.Quantity, reason, device.Name, at));
+
             var cancelled = item;
             if (request.Quantity < item.Quantity)
             {
@@ -279,6 +298,7 @@ public class OrderService(AppDb db, LiveNotifier live, TimeProvider time)
             await db.SaveChangesAsync();
             return current;
         });
+        kitchenPrinter.Wake();
         await live.ChangedAsync(Topics.Tables, Topics.Kitchen, Topics.Menu);
         return OrderDto.From(order);
     }
@@ -320,9 +340,10 @@ public class OrderService(AppDb db, LiveNotifier live, TimeProvider time)
     public async Task<List<KitchenTicketDto>> GetKitchenAsync()
     {
         // Peşin ödenip kapatılan hesabın ürünleri de hazır olana kadar mutfakta kalır.
+        var oldestPaid = Now - KeepPaidInKitchen;
         var items = await db.OrderItems.AsNoTracking().Include(i => i.Order)
-            .Where(i => i.ForKitchen && (i.Status == ItemStatus.Waiting || i.Status == ItemStatus.Preparing
-                || (i.Status == ItemStatus.Ready && i.Order.IsOpen)))
+            .Where(i => i.ForKitchen && (((i.Status == ItemStatus.Waiting || i.Status == ItemStatus.Preparing)
+                && (i.Order.IsOpen || i.CreatedAt > oldestPaid)) || (i.Status == ItemStatus.Ready && i.Order.IsOpen)))
             .OrderBy(i => i.Id).ToListAsync();
 
         return [.. items.GroupBy(i => i.SubmissionId)

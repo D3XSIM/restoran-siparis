@@ -1,10 +1,11 @@
-import { Pencil, Send, Trash2, Undo2 } from 'lucide-react'
+import { Pencil, Printer, Send, Trash2, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '../api'
 import { useApp, useMoney } from '../context'
 import { findProduct, type DraftLine, type useDraft } from '../draft'
+import { useLive } from '../live'
 import { navigate } from '../route'
-import type { Category, Customer, Order, OrderItem, Payment, Section } from '../types'
+import type { Category, Customer, Order, OrderItem, Payment, Printing, Section } from '../types'
 import { ask, Button, Modal, Notice, Stepper, toast, useAction } from '../ui'
 import { CancelModal, DiscountModal, MoveModal, NoteModal } from './OrderModals'
 import { PaymentModal } from './PaymentModal'
@@ -33,6 +34,7 @@ export function Bill({ menu, sections, customer, order, draft, draftTotal, sendi
   const money = useMoney()
   const { busy, run } = useAction()
   const [dialog, setDialog] = useState<Dialog | null>(null)
+  const printing = useLive<Printing>('/printing', ['printing'])
   const close = () => setDialog(null)
   const finish = (next: Order) => {
     close()
@@ -50,6 +52,15 @@ export function Bill({ menu, sections, customer, order, draft, draftTotal, sendi
       || (await ask({ title: 'Teslim edildi mi?', text: 'Mutfakta henüz hazır denmeyen ürünler var. Sipariş yine de kapanır.', action: 'Teslim edildi' }))
     if (sure) void run(async () => onOrder(await api.post<Order>(`/orders/${current.id}/close`)))
   }
+  const print = (current: Order) =>
+    void run(async () => {
+      await api.post(`/orders/${current.id}/print`)
+      toast('Hesap yazdırılıyor')
+    })
+  // Tek seçenek varsa doğrudan düğme olur, birkaçı varsa "Diğer" altında toplanır.
+  const choices: { text: string; run: () => void }[] = []
+  if (order && sections) choices.push({ text: 'Taşı veya birleştir', run: () => setDialog({ kind: 'move' }) })
+  if (order && isTill && (sections || order.remaining > 0)) choices.push({ text: 'İndirim', run: () => setDialog({ kind: 'discount' }) })
   const serve = () =>
     void run(async () => {
       await api.post('/items/status', { itemIds: ready.map((item) => item.id), status: 'served' })
@@ -147,9 +158,9 @@ export function Bill({ menu, sections, customer, order, draft, draftTotal, sendi
             <div className="grand"><dt>{order.paid > 0 ? 'Kalan' : 'Toplam'}</dt><dd>{money(order.remaining)}</dd></div>
           </dl>
           {draft.lines.length === 0 && <div className="actions">
-            {sections
-              ? <Button size="large" onClick={() => setDialog({ kind: isTill ? 'more' : 'move' })}>{isTill ? 'Diğer' : 'Taşı veya birleştir'}</Button>
-              : isTill && order.remaining > 0 && <Button size="large" onClick={() => setDialog({ kind: 'discount' })}>İndirim</Button>}
+            {printing.data?.canPrintBill && <Button size="large" aria-label="Hesabı yazdır" busy={busy} onClick={() => print(order)}>{!busy && <Printer aria-hidden />}{!isTill && 'Yazdır'}</Button>}
+            {choices.length === 1 && choices.map((choice) => <Button key={choice.text} size="large" onClick={choice.run}>{choice.text}</Button>)}
+            {choices.length > 1 && <Button size="large" onClick={() => setDialog({ kind: 'more' })}>Diğer</Button>}
             {isTill && (order.remaining > 0
               ? <Button variant="primary" size="large" onClick={() => setDialog({ kind: 'payment' })}>Ödeme al</Button>
               : <Button variant="primary" size="large" busy={busy} onClick={() => void closeOrder(order)}>{customer ? 'Teslim edildi' : 'Hesabı kapat'}</Button>)}
@@ -162,8 +173,7 @@ export function Bill({ menu, sections, customer, order, draft, draftTotal, sendi
       {order && dialog?.kind === 'more' && (
         <Modal title={order.tableName} onClose={close}>
           <div className="choices">
-            <Button size="large" onClick={() => setDialog({ kind: 'move' })}>Taşı veya birleştir</Button>
-            <Button size="large" onClick={() => setDialog({ kind: 'discount' })}>İndirim yap</Button>
+            {choices.map((choice) => <Button key={choice.text} size="large" onClick={choice.run}>{choice.text}</Button>)}
           </div>
         </Modal>
       )}

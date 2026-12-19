@@ -182,7 +182,10 @@ public partial class BackupService(DataPaths paths, RequestGate gate, LiveNotifi
         old.SetupDone = now.SetupDone;
         old.BackupDrive = now.BackupDrive;
         old.BackupCopiedAt = now.BackupCopiedAt;
+        old.KitchenPrinter = now.KitchenPrinter;
+        old.BillPrinter = now.BillPrinter;
         await restored.SaveChangesAsync();
+        await restored.PrintJobs.ExecuteDeleteAsync(); // Yedeğin alındığı günden kalan fişler basılmasın.
         await restored.Devices.ExecuteDeleteAsync();
         restored.Devices.AddRange(await current.Devices.AsNoTracking().ToListAsync());
         await restored.SaveChangesAsync();

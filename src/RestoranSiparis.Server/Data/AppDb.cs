@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Design;
+using RestoranSiparis.Server.Infrastructure;
 
 namespace RestoranSiparis.Server.Data;
 
@@ -16,6 +17,7 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<Submission> Submissions => Set<Submission>();
+    public DbSet<PrintJob> PrintJobs => Set<PrintJob>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<Device> Devices => Set<Device>();
 
@@ -33,6 +35,10 @@ public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     {
         model.Entity<Business>().Property(b => b.Id).ValueGeneratedNever();
         model.Entity<Submission>().Property(s => s.Id).ValueGeneratedNever();
+        model.Entity<PrintJob>().Property(j => j.Id).ValueGeneratedNever();
+        model.Entity<PrintJob>().Property(j => j.Receipt).HasConversion(
+            receipt => JsonSerializer.Serialize(receipt, JsonSerializerOptions.Default),
+            json => JsonSerializer.Deserialize<Receipt>(json, JsonSerializerOptions.Default)!);
         model.Entity<Payment>().Property(p => p.Id).ValueGeneratedNever();
 
         model.Entity<Section>().HasMany(s => s.Tables).WithOne(t => t.Section).OnDelete(DeleteBehavior.Restrict);

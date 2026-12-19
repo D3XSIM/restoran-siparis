@@ -432,3 +432,5 @@ form { display: grid; gap: 1rem; }
   *, *::before, *::after { transition-duration: 0.01ms !important; }
   .spin { animation-duration: 3s; }
 }
+.printer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0.4rem 0.6rem; }
+.printer .muted { grid-column: 1 / -1; }

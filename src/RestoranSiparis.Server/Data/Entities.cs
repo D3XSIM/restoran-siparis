@@ -1,3 +1,5 @@
+using RestoranSiparis.Server.Infrastructure;
+
 namespace RestoranSiparis.Server.Data;
 
 // Zamanlar UTC Unix milisaniye, tutarlar kuruş olarak tutulur.
@@ -30,6 +32,9 @@ public class Business
     /// <summary>Yedeğin kopyalandığı bellek ("E:\"). Boşsa kopyalama kapalıdır.</summary>
     public string? BackupDrive { get; set; }
     public long? BackupCopiedAt { get; set; }
+    /// <summary>Windows'taki yazıcı adları. Boşsa o fiş basılmaz.</summary>
+    public string? KitchenPrinter { get; set; }
+    public string? BillPrinter { get; set; }
 
     public const string DefaultAccent = "#1F6F54";
 }
@@ -151,6 +156,14 @@ public class Submission
     public Guid Id { get; set; }
     public int OrderId { get; set; }
     public long CreatedAt { get; set; }
+}
+
+/// <summary>Henüz yazdırılmamış mutfak fişi; yazdırılınca silinir.</summary>
+public class PrintJob
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public long CreatedAt { get; set; }
+    public Receipt Receipt { get; set; } = null!;
 }
 
 public class Payment

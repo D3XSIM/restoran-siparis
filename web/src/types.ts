@@ -133,5 +133,9 @@ export type Backup = { name: string; size: number; createdAt: number }
 export type ExternalBackup = { drives: { root: string; name: string }[]; isOn: boolean; current: string | null; copiedAt: number | null }
 /** latest: yalnızca kurulu olandan yeni bir sürüm varsa dolu. */
 export type Update = { current: string; latest: string | null; downloadPage: string }
+/** kitchenProblem: mutfak fişi çıkmıyorsa nedeni. */
+export type Printing = { canPrintBill: boolean; kitchenProblem: string | null }
+/** Seçilmemiş yazıcı null olur, o fiş basılmaz. */
+export type Printers = { printers: string[]; kitchen: string | null; bill: string | null }
 export type Pairing = { url: string; qrImage: string; expiresAt: number }
 export type RecoveryResult = { recoveryCode: string; adminToken: string }

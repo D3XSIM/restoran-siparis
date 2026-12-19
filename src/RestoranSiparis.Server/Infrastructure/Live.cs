@@ -9,7 +9,8 @@ public static class Topics
     public const string Menu = "menu";
     public const string Appearance = "appearance";
     public const string Devices = "devices";
-    public static readonly string[] All = [Tables, Kitchen, Menu, Appearance, Devices];
+    public const string Printing = "printing";
+    public static readonly string[] All = [Tables, Kitchen, Menu, Appearance, Devices, Printing];
 }
 
 public class LiveHub : Hub;

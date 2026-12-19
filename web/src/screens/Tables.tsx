@@ -4,8 +4,8 @@ import { useApp, useMoney } from '../context'
 import { hasDraft } from '../draft'
 import { formatTime, useNow } from '../format'
 import { useLive } from '../live'
-import type { Reservation, Section, TableOrder, Takeaway } from '../types'
-import { Button, Empty, Loading } from '../ui'
+import type { Printing, Reservation, Section, TableOrder, Takeaway } from '../types'
+import { Button, Empty, Loading, Notice } from '../ui'
 import { isExpected, nextToday, Reservations } from './Reservations'
 
 export function Tables() {
@@ -13,6 +13,7 @@ export function Tables() {
   const tables = useLive<Section[]>('/tables', ['tables'])
   const takeaways = useLive<Takeaway[]>('/takeaway', ['tables'])
   const reservations = useLive<Reservation[]>('/reservations', ['tables'])
+  const printing = useLive<Printing>('/printing', ['printing'])
   const now = useNow()
   const [isReserving, setReserving] = useState(false)
 
@@ -30,6 +31,7 @@ export function Tables() {
         {sections.length > 0 && <Button onClick={() => setReserving(true)}>Rezervasyon</Button>}
         <a className="button plain" href="#/paket/yeni"><Plus aria-hidden />Paket{hasDraft('paket-yeni') && <Unsent />}</a>
       </header>
+      {printing.data?.kitchenProblem && <Notice tone="warn"><strong>Mutfak fişi çıkmıyor olabilir.</strong> {printing.data.kitchenProblem}. Yeni siparişleri mutfağa siz iletin.</Notice>}
       {hasTakeaways && (
         <section>
           <h2 className="section-title">Paket ve gel-al</h2>
